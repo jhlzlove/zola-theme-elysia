@@ -1,0 +1,42 @@
+{# ############################################################################
+   # Wiki: 面包屑（正文标题上方）：Wiki › 项目名
+   # 替代侧栏原来的「← 返回 Wiki」——返回入口属于页面导航，不占侧栏首屏。
+   # 调用方：wiki/page.html、wiki/doc.html（Wiki 根 wiki/grid.html 自身不渲染）。
+   # 根名取 content/wiki/_index.* 的 title；项目名取当前页面命中的
+   # wiki/<proj>/_index.*（与侧栏 wiki_nav 显示的目录同层，按 permalink 前缀判定，
+   # 不依赖 section.path / page.ancestors 的路径格式差异）。
+   ############################################################################ #}
+{% set _crumb_lang = lang | default(value=config.default_language) %}
+{% if page is defined and page.lang is defined and page.lang %}{% set _crumb_lang = page.lang %}{% endif %}
+{% if section is defined and section.lang is defined and section.lang %}{% set _crumb_lang = section.lang %}{% endif %}
+{% set_global _crumb_cur = "" %}
+{% if page is defined and page.permalink is defined %}{% set_global _crumb_cur = page.permalink %}{% endif %}
+{% if not _crumb_cur and section is defined and section.permalink is defined %}{% set_global _crumb_cur = section.permalink %}{% endif %}
+{% set _crumb_root = get_section(path="wiki/_index.md", lang=_crumb_lang) %}
+{% set _crumb_root_label = _crumb_root.title | default(value="") %}
+{% if not _crumb_root_label %}{% set _crumb_root_label = "Wiki" %}{% endif %}
+{# 只在 wiki 目录内部渲染（排除 Wiki 根自身） #}
+{% if _crumb_cur and _crumb_cur != _crumb_root.permalink %}
+{% set_global _crumb_proj_perma = "" %}
+{% set_global _crumb_proj_title = "" %}
+{% for _sub in _crumb_root.subsections %}
+  {% if not _crumb_proj_perma %}
+    {% set _s = get_section(path=_sub, lang=_crumb_lang) %}
+    {% if _s.title and _crumb_cur is starting_with(pat=_s.permalink) %}
+      {% set_global _crumb_proj_perma = _s.permalink %}
+      {% set_global _crumb_proj_title = _s.title %}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+<nav class="wiki-crumbs" aria-label="Breadcrumb" data-pagefind-ignore>
+  <a class="wiki-crumbs__item" href="{{ _crumb_root.permalink | safe }}">{{ _crumb_root_label }}</a>
+  {% if _crumb_proj_perma %}
+  <span class="wiki-crumbs__sep" aria-hidden="true">›</span>
+  {% if _crumb_proj_perma == _crumb_cur %}
+  <span class="wiki-crumbs__item is-current" aria-current="page">{{ _crumb_proj_title }}</span>
+  {% else %}
+  <a class="wiki-crumbs__item" href="{{ _crumb_proj_perma | safe }}">{{ _crumb_proj_title }}</a>
+  {% endif %}
+  {% endif %}
+</nav>
+{% endif %}

@@ -24,6 +24,8 @@
   <div class="content-area__primary">
     <article class="article">
       <header class="article__header" data-pagefind-body>
+        {# # Wiki: 面包屑（替代侧栏「← 返回 Wiki」，data-pagefind-ignore 避免污染搜索索引） #}
+        {% include "partials/wiki-breadcrumb.html" %}
         <h1 class="article__title">{{ page.title }}</h1>
         <div class="article__meta">
           {% if page.date %}<span>{{ <icon name="clock" width="14" height="14"/> }} {{ page.date | date(format="%Y-%m-%d") }}</span>{% endif %}

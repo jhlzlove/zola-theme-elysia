@@ -3,8 +3,6 @@
    # 自包含寻根（与 wiki/sidebar.html 同逻辑）：回到顶层 wiki 项目，整棵分组树
    # 调用方（wiki/page.html、wiki/doc.html）直接 include，无需预设变量
    ############################################################################ #}
-{% set _m_lang = lang | default(value=config.default_language) %}
-{% set _m_wiki_root = get_url(path="wiki/", lang=_m_lang, trailing_slash=true) %}
 {% set_global _m_nav_slug = "" %}
 {% set _m_nav_lang = config.default_language %}
 {% set _m_nav_current = "" %}
@@ -28,5 +26,5 @@
   {% endif %}
 {% endif %}
 {% if _m_nav_slug != "" %}
-{{ <wiki_nav path={"wiki/" ~ _m_nav_slug ~ "/_index.md"} lang={_m_nav_lang} current={_m_nav_current} variant="mobile" back_url={_m_wiki_root} /> }}
+{{ <wiki_nav path={"wiki/" ~ _m_nav_slug ~ "/_index.md"} lang={_m_nav_lang} current={_m_nav_current} variant="mobile" /> }}
 {% endif %}

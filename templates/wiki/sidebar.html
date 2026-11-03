@@ -4,7 +4,6 @@
    #       不再进入子目录 drill-down；分组渲染见 wiki/_nav.html
    # 调用方（wiki/page.html、wiki/doc.html）直接 include，无需预设变量
    ############################################################################ #}
-{% set _wiki_root_url = get_url(path="wiki/", lang=cur_lang, trailing_slash=true) %}
 {% set_global _nav_slug = "" %}
 {% set _nav_lang = config.default_language %}
 {% set _nav_current = "" %}
@@ -28,5 +27,5 @@
   {% endif %}
 {% endif %}
 {% if _nav_slug != "" %}
-{{ <wiki_nav path={"wiki/" ~ _nav_slug ~ "/_index.md"} lang={_nav_lang} current={_nav_current} variant="side" back_url={_wiki_root_url} /> }}
+{{ <wiki_nav path={"wiki/" ~ _nav_slug ~ "/_index.md"} lang={_nav_lang} current={_nav_current} variant="side" /> }}
 {% endif %}

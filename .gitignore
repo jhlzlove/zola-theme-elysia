@@ -10,3 +10,4 @@ encrypt.toml
 *.exe
 target/
 zola.dev.toml
+local-start.sh

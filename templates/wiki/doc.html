@@ -13,6 +13,8 @@
   <div class="content-area__primary">
     <article class="article">
       <header class="article__header">
+        {# # Wiki: 面包屑（替代侧栏「← 返回 Wiki」；项目首页的项目名即为当前页，标 aria-current） #}
+        {% include "partials/wiki-breadcrumb.html" %}
         <h1 class="article__title">{{ section.title }}</h1>
         {% if section.description %}
         <div class="article__meta">

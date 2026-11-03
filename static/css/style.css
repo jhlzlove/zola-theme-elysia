@@ -2938,9 +2938,32 @@ html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
 
 /* ─────────────────────────────────────────
    # Wiki · 17. Wiki 左侧目录（templates/wiki/sidebar.html，纯目录无品牌/搜索/底部）
-   # 布局：左栏 = 目录（含返回 Wiki），右栏 = 本页大纲
+   # 布局：左栏 = 目录，右栏 = 本页大纲；返回入口见正文标题上方的 .wiki-crumbs
    注：旧编号 9 与 Archive 章节重复，现重排为 17/18
 ───────────────────────────────────────── */
+/* # Wiki · 面包屑（正文标题上方，替代原侧栏「← 返回 Wiki」）── */
+.wiki-crumbs{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:0 0 12px;
+  font-size:0.8125rem;
+  line-height:1.5;
+}
+.wiki-crumbs__item{
+  color:var(--muted);
+  text-decoration:none;
+  transition:color .15s ease;
+}
+a.wiki-crumbs__item:hover{color:var(--accent);text-decoration:none}
+.wiki-crumbs__item.is-current{color:var(--fg-soft);font-weight:500}
+.wiki-crumbs__sep{
+  color:var(--muted-2);
+  font-size:0.75rem;
+  line-height:1;
+  user-select:none;
+}
 .wiki-side-nav{
   display:flex;
   flex-direction:column;
@@ -2949,27 +2972,6 @@ html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
   border-radius:0;
   background:transparent;
   padding:0;
-}
-.wiki-side-nav__back{
-  display:inline-flex;
-  align-items:center;
-  align-self:flex-start;
-  gap:6px;
-  font-size:0.8125rem;
-  font-weight:500;
-  color:var(--muted);
-  text-decoration:none;
-  padding:4px 2px;
-  border:none;
-  border-radius:0;
-  background:transparent;
-  margin-bottom:8px;
-}
-.wiki-side-nav__back:hover{
-  color:var(--accent);
-  background:transparent;
-  border-color:transparent;
-  text-decoration:none;
 }
 .wiki-side-nav__head{
   display:flex;
@@ -3180,16 +3182,6 @@ a.wiki-side-nav__title:hover{
 @media (max-width:1023px){
   .wiki-mobile{display:block}
 }
-/* # Wiki · Wiki 移动端折叠目录内的返回链接 ── */
-.wiki-mobile__back{
-  display:flex;
-  align-items:center;
-  padding:10px 10px 2px;
-  font-size:0.8125rem;
-  color:var(--muted);
-  text-decoration:none;
-}
-.wiki-mobile__back:hover{color:var(--accent);text-decoration:none}
 /* ─────────────────────────────────────────
    # Wiki · 18. Wiki 项目卡片（templates/wiki/grid.html，双列网格）
 ───────────────────────────────────────── */

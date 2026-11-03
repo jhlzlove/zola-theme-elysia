@@ -77,7 +77,7 @@
 {% endfor -%}
 {% endcomponent wiki_nav_groups -%}
 
-{% component wiki_nav(path, lang, current = "", variant = "side", back_url = "") -%}
+{% component wiki_nav(path, lang, current = "", variant = "side") -%}
 {% set s = get_section(path=path, lang=lang) -%}
 {% if variant == "mobile" -%}
 <details class="wiki-mobile" id="wikiMobile">
@@ -86,7 +86,6 @@
     <span class="toc-mobile__count">{{ <wiki_count path={path} lang={lang} /> }} 篇</span>
   </summary>
   <nav class="wiki-mobile__nav" aria-label="Wiki 目录">
-    <a class="wiki-mobile__back" href="{{ back_url | safe }}">← 返回 Wiki</a>
     <ol class="wiki-side-nav__list">
       {{ <wiki_nav_flat path={path} lang={lang} current={current} /> }}
       {{ <wiki_nav_groups path={path} lang={lang} current={current} /> }}
@@ -95,7 +94,6 @@
 </details>
 {% else -%}
 <nav class="wiki-side-nav" aria-label="Wiki 目录">
-  <a class="wiki-side-nav__back" href="{{ back_url | safe }}">← 返回 Wiki</a>
   <div class="wiki-side-nav__head">
     <a class="wiki-side-nav__title" href="{{ s.permalink | safe }}" title="回到 {{ s.title }} 主页">{{ s.title }}</a>
     <span class="wiki-side-nav__count">{{ <wiki_count path={path} lang={lang} /> }} 篇</span>
