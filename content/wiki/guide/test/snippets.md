@@ -5,20 +5,21 @@ weight: 2
 description: 把 Elysia 的组件语法做成编辑器代码片段，在 .md 里敲前缀就能展开成完整骨架。
 ---
 
-Elysia 的组件有两种形态：块组件 {% raw %}`{% <note> %}…{% </note> %}`{% endraw %}、行内组件 {% raw %}`{{ <image … /> }}`{% endraw %}。参数多、首尾还要成对，手写容易漏括号。
+Elysia 组件分两种：块组件 {% raw %}`{% <note> %}…{% </note> %}`{% endraw %}，行内组件 {% raw %}`{{ <image … /> }}`{% endraw %}。
 
-下面这份片段配置**只作用于 Markdown 文件**：在 `.md` 里敲 `note`、`tabs`、`timeline` 就会展开成带占位符的完整骨架，Tab 键依次跳到下一个参数。
+下面的片段**只对 Markdown 文件生效**：在 `.md` 里输入前缀（如 `note`、`letter`、`steps`），就会展开成完整骨架，按 Tab 键跳到下一个参数。
 
 ## 片段一览
 
 | 前缀 | 展开为 | 形态 |
 | --- | --- | --- |
-| `note` | 提示块，5 种语义色可选 | 块 |
-| `poetry` | 诗词排版，空行分段 | 块 |
-| `timeline` | 时间线 + 一个节点 | 块 |
-| `tabs` | 标签页 + 一个面板 | 块 |
+| `note` | 提示块，5 种颜色 | 块 |
+| `poetry` | 诗词，按空行分段 | 块 |
+| `letter` | 信件，含称呼和落款 | 块 |
+| `steps` | 步骤列表，自动序号 | 块 |
+| `tabs` | 标签页，一个面板 | 块 |
 | `columns` | 两列卡片 | 块 |
-| `gallery` | 照片墙 + 一张占位图 | 块 |
+| `gallery` | 照片墙，一张占位图 | 块 |
 | `image` | 单张图片，可左右浮动 | 行内 |
 | `video` | B 站 / YouTube / 本地视频 | 行内 |
 | `friends` | 友链卡片组 | 行内 |
@@ -41,7 +42,7 @@ VS Code 与 Zed 使用同一套片段 schema（`prefix` + `body` + `description`
       "${3:正文，支持完整 Markdown}",
       "{% </note> %}"
     ],
-    "description": "Elysia 提示块（note / tip / important / warning / caution）"
+    "description": "提示块，5 种颜色"
   },
   "Elysia · poetry 诗词": {
     "prefix": "poetry",
@@ -53,18 +54,27 @@ VS Code 与 Zed 使用同一套片段 schema（`prefix` + `body` + `description`
       "${5:下一段}",
       "{% </poetry> %}"
     ],
-    "description": "Elysia 诗词排版（空行分段）"
+    "description": "诗词，空行分段"
   },
-  "Elysia · timeline 时间线": {
-    "prefix": "timeline",
+  "Elysia · letter 信件": {
+    "prefix": "letter",
     "body": [
-      "{% <timeline> %}",
-      "{% <timenode text=\"${1:2026-01-01，节点标题}\"> %}",
-      "${2:节点正文}",
-      "{% </timenode> %}",
-      "{% </timeline> %}"
+      "{% <letter author=\"${1:Elysia}\" date=\"${2:2026-11-15}\" salutation=\"${3:亲爱的朋友：}\"> %}",
+      "${4:见字如面。}",
+      "{% </letter> %}"
     ],
-    "description": "Elysia 时间线 + 一个节点"
+    "description": "信件，含称呼和落款"
+  },
+  "Elysia · steps 步骤": {
+    "prefix": "steps",
+    "body": [
+      "{% <steps> %}",
+      "{% <step title=\"${1:步骤标题}\"> %}",
+      "${2:步骤内容}",
+      "{% </step> %}",
+      "{% </steps> %}"
+    ],
+    "description": "步骤列表，自动序号"
   },
   "Elysia · tabs 标签页": {
     "prefix": "tabs",
@@ -75,7 +85,7 @@ VS Code 与 Zed 使用同一套片段 schema（`prefix` + `body` + `description`
       "{% </tab> %}",
       "{% </tabs> %}"
     ],
-    "description": "Elysia 标签页 + 一个面板"
+    "description": "标签页，一个面板"
   },
   "Elysia · columns 多列": {
     "prefix": "columns",
@@ -90,7 +100,7 @@ VS Code 与 Zed 使用同一套片段 schema（`prefix` + `body` + `description`
       "{% </column> %}",
       "{% </columns> %}"
     ],
-    "description": "Elysia 两列卡片"
+    "description": "两列卡片"
   },
   "Elysia · gallery 照片墙": {
     "prefix": "gallery",
@@ -99,42 +109,42 @@ VS Code 与 Zed 使用同一套片段 schema（`prefix` + `body` + `description`
       "![${3:图片说明}](${4:/images/pic.jpg})",
       "{% </gallery> %}"
     ],
-    "description": "Elysia 照片墙 + 一张占位图"
+    "description": "照片墙，一张占位图"
   },
   "Elysia · image 图片": {
     "prefix": "image",
     "body": [
       "{{ <image src=\"${1:/images/pic.jpg}\" alt=\"${2:说明}\" caption=\"${3:图注}\" position=\"${4|center,left,right|}\" /> }}"
     ],
-    "description": "Elysia 单张图片（可左右浮动）"
+    "description": "单张图片，可左右浮动"
   },
   "Elysia · video 视频": {
     "prefix": "video",
     "body": [
       "{{ <video bilibili=\"${1:BV1xx411c7mD}\" caption=\"${2:说明}\" /> }}"
     ],
-    "description": "Elysia 视频（bilibili / youtube / src 三选一）"
+    "description": "B 站 / YouTube / 本地视频"
   },
   "Elysia · friends 友链": {
     "prefix": "friends",
     "body": [
       "{{ <friends group=\"${1:default}\" /> }}"
     ],
-    "description": "Elysia 友链卡片组（读取 data/friends.yaml）"
+    "description": "友链卡片组"
   },
   "Elysia · links 链接集合": {
     "prefix": "links",
     "body": [
       "{{ <links group=\"${1:github}\" /> }}"
     ],
-    "description": "Elysia 链接卡片集合（读取 data/links.yaml）"
+    "description": "链接卡片集合"
   },
   "Elysia · icon 图标": {
     "prefix": "icon",
     "body": [
       "{{ <icon name=\"${1:github}\" /> }}"
     ],
-    "description": "Elysia 站内图标（static/icons.svg）"
+    "description": "站内图标"
   }
 }
 ```
@@ -165,7 +175,7 @@ Zed 按文件所在目录/文件名判定语言，所以 JSON 里不需要 `scop
 
 ## 注意事项
 
-- **块组件必须成对**：{% raw %}`{% <note> %}…{% </note> %}`{% endraw %} 由片段一并生成，别只删一半；`tabs` / `columns` / `timeline` 内部同理。
+- **块组件必须成对**：{% raw %}`{% <note> %}…{% </note> %}`{% endraw %} 由片段一并生成，别只删一半；`tabs` / `columns` / `steps` 内部同理。
 - **两种形态别混用**：块组件用 {% raw %}`{% <tabs> %}…{% </tabs> %}`{% endraw %} 且必须闭合；行内组件用 {% raw %}`{{ <image … /> }}`{% endraw %}，双花括号 + 结尾斜杠，不要闭合标签。
 - **演示语法时要包 raw**：在正文里展示组件写法本身，要用 Tera 的 raw 区块（raw / endraw 标签）包住，否则会被当成真实组件渲染；真正写内容时不要包。
 - **别缩进 4 个空格以上**：块组件内容缩进过深会被 Markdown 当成代码块。

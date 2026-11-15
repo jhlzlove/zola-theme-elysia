@@ -1864,6 +1864,73 @@ html[data-theme="dark"] .poetry__body{
   .poetry__body{ font-size:0.9063rem; line-height:1.85; padding:12px 0; }
 }
 
+/* Letter — 信件：宣纸底、salutation 顶格、中文段落缩进 2 字符，
+   author / date 落在信末右侧 */
+.letter{
+  position:relative;
+  margin:24px 0;
+  padding:24px 28px 16px;
+  background:#f7f3e8;
+  border:1px solid #e6ddc8;
+  border-radius:var(--radius);
+  box-shadow:var(--shadow-sm);
+  overflow:hidden;
+}
+.letter::before{
+  content:"";
+  position:absolute;
+  top:0; left:0;
+  width:100%; height:3px;
+  background:linear-gradient(90deg, var(--accent), transparent 70%);
+  opacity:.7;
+}
+.letter__salutation{
+  margin:0 0 14px;
+  padding:0;
+  text-align:left;
+  text-indent:0;
+  font-size:1rem;
+  font-weight:650;
+  line-height:1.7;
+  color:var(--fg);
+}
+.letter__body{
+  font-size:0.9375rem;
+  line-height:1.95;
+  color:var(--fg-soft);
+  overflow-wrap:anywhere;
+}
+.letter__body > :first-child{margin-top:0}
+.letter__body > :last-child{margin-bottom:0}
+.letter__body > p{margin:10px 0;text-indent:2em}
+/* 英文排版不首行缩进，靠段间距区分；页面 lang 为 en 时自动生效 */
+.letter__body > p:lang(en){text-indent:0}
+.letter__body ul, .letter__body ol{margin:10px 0;padding-left:1.5em}
+.letter__body blockquote{margin:12px 0}
+.letter__signature{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:2px;
+  margin-top:18px;
+  text-align:right;
+  font-size:0.875rem;
+  line-height:1.65;
+  color:var(--muted);
+}
+.letter__author{color:var(--fg);font-weight:600;letter-spacing:.02em}
+.letter__date{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+html[data-theme="dark"] .letter{
+  background:#1d1a16;
+  border-color:#3a3329;
+  box-shadow:none;
+}
+@media (max-width:480px){
+  .letter{padding:20px 18px 14px;margin:20px 0}
+  .letter__salutation{font-size:0.9688rem}
+  .letter__body{font-size:0.9063rem}
+}
+
 /* Video */
 .video-wrap{
   margin:18px 0;
@@ -2344,37 +2411,50 @@ html[data-theme="dark"] .col-card--green{background:#0f2418;border-color:#2a5a3a
 html[data-theme="dark"] .col-card--yellow{background:#2a230f;border-color:#7a6200}
 html[data-theme="dark"] .col-card--orange{background:#2a1a10;border-color:#7a4a20}
 
-/* Timeline (nestable: timeline > timenode, supports other block components inside) */
-.timeline{margin:18px 0}
-/* 直接子级限定：嵌套 timeline 的圆点/轨道互不影响 */
-.timeline > .timeline__node{position:relative;padding-left:26px}
-.timeline > .timeline__node + .timeline__node{margin-top:18px}
-/* 节点圆点：8px 空心小圆（圆心 x=5，与轨道对齐），内圈用页面底色挡住轨道，避免竖线从圆心穿出；
-   光标落在节点范围内（圆点或正文卡片）时填充 accent */
-.timeline > .timeline__node::before{
-  content:"";position:absolute;left:1px;top:8px;z-index:1;
+/* Steps (nestable: steps > step, supports other block components inside)
+   step 默认在标题前显示自动序号；type="timeline" 使用空心圆点时间线样式。 */
+.steps{margin:18px 0;counter-reset:elysia-step}
+/* 直接子级限定：嵌套 steps 的序号/轨道互不影响 */
+.steps > .step{position:relative;padding-left:32px}
+.steps > .step + .step{margin-top:18px}
+/* 轨道：贯穿整个节点，并用负 bottom 吃掉 18px 节点间距，节点之间不断线；
+   末节点不截断，一路画到正文卡片底部 */
+.steps > .step::after{
+  content:"";position:absolute;left:10px;top:0;bottom:-18px;
+  width:2px;border-radius:1px;background:var(--border);
+}
+.steps > .step:first-child::after{top:11px}
+.steps > .step:last-child::after{bottom:0}
+/* 序号：默认样式，CSS counter 自动递增；时间线节点不参与序号 */
+.steps > .step:not(.step--timeline)::before{
+  counter-increment:elysia-step;
+  content:counter(elysia-step);
+  position:absolute;left:0;top:0;z-index:1;
+  display:grid;place-items:center;
+  width:22px;height:22px;box-sizing:border-box;
+  border-radius:50%;
+  background:var(--accent);
+  color:var(--accent-fg);
+  font-size:0.75rem;font-weight:700;line-height:1;
+  font-variant-numeric:tabular-nums;letter-spacing:0;
+}
+/* timeline 类型：8px 空心小圆（圆心 x=11，与轨道对齐），
+   内圈用页面底色挡住轨道；光标落在节点上时填充 accent */
+.steps > .step--timeline::before{
+  content:"";position:absolute;left:7px;top:7px;z-index:1;
   width:8px;height:8px;box-sizing:border-box;border-radius:50%;
   border:2px solid var(--border-strong);
   background:var(--bg);
   transition:background .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
-.timeline > .timeline__node:hover::before{
+.steps > .step--timeline:hover::before{
   background:var(--accent);
   border-color:var(--accent);
   box-shadow:0 0 0 3px var(--accent-ring);
 }
-/* 轨道：贯穿整个节点，并用负 bottom 吃掉 18px 节点间距，节点之间不断线；
-   末节点不截断，一路画到正文卡片底部，长内容的节点不再只剩一小截线头 */
-.timeline > .timeline__node::after{
-  content:"";position:absolute;left:4px;top:0;bottom:-18px;
-  width:2px;border-radius:1px;background:var(--border);
-}
-/* 首节点从圆点中心起笔；末节点轨道与正文等高（bottom:0 即卡片底边） */
-.timeline > .timeline__node:first-child::after{top:12px}
-.timeline > .timeline__node:last-child::after{bottom:0}
-.timeline__head{margin-bottom:8px;font-size:0.8125rem;font-weight:600;color:var(--accent)}
+.step__head{margin-bottom:8px;font-size:0.8125rem;font-weight:600;line-height:1.7;color:var(--accent)}
 /* 正文卡片：与 col-card 同款（边框 + bg-soft + 圆角 + 内边距） */
-.timeline__body{
+.step__body{
   border:1px solid var(--border);
   border-radius:var(--radius);
   background:var(--bg-soft);
@@ -2382,12 +2462,14 @@ html[data-theme="dark"] .col-card--orange{background:#2a1a10;border-color:#7a4a2
   font-size:0.875rem;line-height:1.7;color:var(--fg-soft);
   overflow:hidden;
 }
-.timeline__body > :first-child{margin-top:0}
-.timeline__body > :last-child{margin-bottom:0}
-/* 无 text 的节点：圆点对齐卡片首行、轨道从节点顶部接上上一节点（仅直接子级判定，嵌套不受影响） */
-.timeline > .timeline__node:not(:has(> .timeline__head))::before{top:20px}
-.timeline > .timeline__node:not(:has(> .timeline__head))::after{top:0}
-.timeline > .timeline__node:first-child:not(:has(> .timeline__head))::after{top:24px}
+.step__body > :first-child{margin-top:0}
+.step__body > :last-child{margin-bottom:0}
+/* 无 title 的节点：序号/圆点对齐卡片首行，轨道从节点顶部接上上一节点
+   （仅直接子级判定，嵌套不受影响） */
+.steps > .step:not(.step--timeline):not(:has(> .step__head))::before{top:13px}
+.steps > .step--timeline:not(:has(> .step__head))::before{top:20px}
+.steps > .step:not(:has(> .step__head))::after{top:0}
+.steps > .step:first-child:not(:has(> .step__head))::after{top:24px}
 
 /* ─────────────────────────────────────────
    9. Archive / Taxonomy / Heatmap

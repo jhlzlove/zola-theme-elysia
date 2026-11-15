@@ -192,6 +192,20 @@
 <div class="poetry" data-component="poetry">{% if title %}<div class="poetry__title">{{ title }}</div>{% endif %}{% if author %}<div class="poetry__author">— {{ author }}</div>{% endif %}<div class="poetry__body">{% set src = body | trim | replace(from="\r\n", to="\n") | replace(from="\r", to="\n") -%}{% set lines = src | split(pat="\n") -%}{% set_global stanza_open = false -%}{% for line in lines -%}{% set t = line | trim -%}{% if t == "" -%}{% if stanza_open -%}</div>{% set_global stanza_open = false -%}{% endif -%}{% else -%}{% if not stanza_open -%}<div class="poetry__stanza">{% set_global stanza_open = true -%}{% endif -%}<p class="poetry__line">{{ t | markdown(inline=true) | safe }}</p>{% endif -%}{% endfor -%}{% if stanza_open -%}</div>{% endif -%}</div></div>
 {% endcomponent poetry -%}
 
+{# ── Letter：信件（author / date / salutation，正文支持 Markdown）──────
+   块组件，用法：
+   {% <letter author="Elysia" date="2026-11-15" salutation="亲爱的朋友："> %}
+   见字如面。
+   {% </letter> %}
+   salutation 顶格显示；author / date 在信末右对齐，按署名、日期顺序显示，
+   两者均为空时不渲染落款。 #}
+{% component letter(author = "", date = "", salutation = "") -%}
+{% set _salutation = salutation | default(value="") | trim -%}
+{% set _author = author | default(value="") | trim -%}
+{% set _date = date | default(value="") | trim -%}
+<div class="letter" data-component="letter">{% if _salutation %}<div class="letter__salutation">{{ _salutation }}</div>{% endif %}<div class="letter__body">{{ body | markdown | safe }}</div>{% if _author or _date %}<div class="letter__signature">{% if _author %}<span class="letter__author">{{ _author }}</span>{% endif %}{% if _date %}<span class="letter__date">{{ _date }}</span>{% endif %}</div>{% endif %}</div>
+{% endcomponent letter -%}
+
 {% component tabs() -%}
 <div class="tabs" data-component="tabs"><div class="tabs__nav" role="tablist"></div><div class="tabs__panels">{{ body | markdown | safe }}</div></div>
 {% endcomponent tabs -%}
@@ -230,23 +244,26 @@
 <div class="col-card{% if cls %} col-card--{{ cls }}{% endif %}" data-component="column" style="flex:{{ flex }} {{ flex }} 0">{{ body | markdown | safe }}</div>
 {% endcomponent column -%}
 
-{# ── Timeline：时间线（timeline > timenode，可嵌套其它块组件）─────────────
+{# ── Steps：步骤 / 时间线（steps > step，可嵌套其它块组件）─────────────
    块组件，用法：
-   {% <timeline> %}
-   {% <timenode text="2026-10-16，简单的记录"> %}
-   节点正文，支持完整 Markdown
-   {% </timenode> %}
-   {% </timeline> %}
-   text 选填、原样显示（日期/说明任意格式）；timenode 只放在 timeline 内，
-   节点之间留空行，且不要缩进 4 个空格以上（会被 Markdown 当代码块） #}
-{% component timeline() -%}
-<div class="timeline" data-component="timeline">{{ body | markdown | safe }}</div>
-{% endcomponent timeline -%}
+   {% <steps> %}
+   {% <step title="安装依赖"> %}
+   步骤正文，支持完整 Markdown
+   {% </step> %}
+   {% </steps> %}
+   title 选填；默认在标题前显示自动序号，
+   type="timeline" 时改用时间线圆点样式（title 适合写日期）。
+   step 只放在 steps 内，节点之间留空行，且不要缩进 4 个空格以上 #}
+{% component steps() -%}
+<div class="steps" data-component="steps">{{ body | markdown | safe }}</div>
+{% endcomponent steps -%}
 
-{% component timenode(text = "") -%}
-{% set t = text | default(value="") | trim -%}
-<div class="timeline__node" data-component="timenode">{% if t %}<div class="timeline__head">{{ t }}</div>{% endif %}<div class="timeline__body">{{ body | markdown | safe }}</div></div>
-{% endcomponent timenode -%}
+{% component step(title = "", type = "") -%}
+{% set t = title | default(value="") | trim -%}
+{% set ty = type | default(value="") | lower | trim -%}
+{% set is_timeline = ty == "timeline" -%}
+<div class="step{% if is_timeline %} step--timeline{% endif %}" data-component="step"{% if ty %} data-type="{{ ty }}"{% endif %}>{% if t %}<div class="step__head">{{ t }}</div>{% endif %}<div class="step__body">{{ body | markdown | safe }}</div></div>
+{% endcomponent step -%}
 
 {# ── Gallery：自适应照片墙（grid / masonry / justified）────────────────
    块组件，正文每行一张最简 Markdown 图片（alt 不得含 [ 或 ]，不支持标题与引用式）：

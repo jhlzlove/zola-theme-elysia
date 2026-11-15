@@ -615,6 +615,37 @@ Spring sleep unaware of dawn,
 Everywhere I hear birds.
 {% </poetry> %}
 
+### letter
+
+**Syntax:**
+
+{% raw %}
+```jinja
+{% <letter author="Elysia" date="2026-11-15" salutation="Dear friend,"> %}
+Long time no see.
+
+This is a simple letter; the body supports full Markdown.
+{% </letter> %}
+```
+{% endraw %}
+
+| Parameter | Required | Description |
+| --- | --- | --- |
+| `salutation` | No | Opening salutation, shown flush left at the top; hidden when empty |
+| `author` | No | Signature, right-aligned at the end of the letter |
+| `date` | No | Date, right-aligned below the signature and printed as-is |
+| Body | Yes | Letter body, full Markdown supported |
+
+Either `author` or `date` may be omitted; when both are empty the signature block is hidden.
+
+**Rendered:**
+
+{% <letter author="Elysia" date="2026-11-15" salutation="Dear friend,"> %}
+Long time no see.
+
+This is a simple letter; the body supports full Markdown, including lists and quotes.
+{% </letter> %}
+
 ### tabs
 
 **Syntax:**
@@ -750,61 +781,75 @@ Right column, `width="2"`, takes two shares.
 {% </column> %}
 {% </columns> %}
 
-### timeline
+### steps
 
-**Syntax:**
+**Syntax (numbered by default):**
 
 {% raw %}
-````jinja
-{% <timeline> %}
-{% <timenode text="2026-10-16, a quick note"> %}
-some text, full Markdown supported, other block components can nest inside.
-{% </timenode> %}
+```jinja
+{% <steps> %}
+{% <step title="Install dependencies"> %}
+Run the install command; full Markdown is supported.
+{% </step> %}
 
-{% <timenode text="2026-10-17, another note"> %}
-some text
-{% </timenode> %}
-{% </timeline> %}
-````
+{% <step title="Edit the config"> %}
+Update the configuration file.
+{% </step> %}
+{% </steps> %}
+```
 {% endraw %}
 
-- Outer `timeline`: no parameters; its body is a set of `timenode` blocks (nodes only, with blank lines between them).
-- Inner `timenode`: `text` is the node heading, rendered verbatim (any date/note format, e.g. `2026-10-16, a quick note`); omit it to render the body only.
-- Node bodies support full Markdown and can nest other block/inline components; the whole `timeline` can also live inside `tab` / `column` etc. — connector lines and dots are scoped via direct-child selectors so nesting stays independent.
+- Outer `steps`: no parameters; its body is a set of `step` blocks (nodes only, with blank lines between them).
+- Inner `step`: `title` is the node heading (optional). Use `type="timeline"` for the hollow-dot timeline style, suitable for dates. Without `type` (or with any other value), an automatic sequence number is shown before the title.
+- Numbers are generated with CSS and do not need to be written manually. Timeline-type nodes do not consume a number.
+- Node bodies support full Markdown and can nest other block/inline components; the whole `steps` can also live inside `tab` / `column` etc. — connector lines and numbers are scoped via direct-child selectors so nesting stays independent.
 - Keep block components indented by less than 4 spaces and leave blank lines between nodes, otherwise Markdown may treat them as code blocks or merge them into paragraphs.
 
-`timeline` parameters:
+`steps` parameters:
 
 | Parameter | Required | Description |
 | --- | --- | --- |
-| Body | Yes | A set of `timenode` blocks with blank lines between them |
+| Body | Yes | A set of `step` blocks with blank lines between them |
 
-`timenode` parameters:
+`step` parameters:
 
 | Parameter | Required | Description |
 | --- | --- | --- |
-| `text` | No | Node heading, rendered verbatim; when omitted only the body is shown |
+| `title` | No | Node heading, rendered verbatim; when omitted only the body is shown |
+| `type` | No | `timeline` shows the timeline dot style; omitted or any other value shows an automatic sequence number |
 | Body | Yes | Node text, full Markdown supported, other block/inline components may nest inside |
 
-**Rendered:**
+**Rendered (numbered):**
 
-{% <timeline> %}
-{% <timenode text="2026-10-16, a quick note"> %}
-some text, full Markdown supported.
+{% <steps> %}
+{% <step title="Install dependencies"> %}
+Run the install command.
+{% </step> %}
+
+{% <step title="Edit the config"> %}
+Update the configuration file.
 
 {% <note title="Tip" color="tip"> %}
-A `note` nested inside the node.
+A `note` nested inside the step.
 {% </note> %}
-{% </timenode> %}
+{% </step> %}
 
-{% <timenode text="2026-10-17, another note"> %}
+{% <step title="Restart the service"> %}
+Apply the new configuration.
+{% </step> %}
+{% </steps> %}
+
+**Rendered (timeline, `type="timeline"`):**
+
+{% <steps> %}
+{% <step title="2026-10-16, a quick note" type="timeline"> %}
+some text, full Markdown supported.
+{% </step> %}
+
+{% <step title="2026-10-17, another note" type="timeline"> %}
 some text
-{% </timenode> %}
-
-{% <timenode> %}
-Body-only node (no `text`).
-{% </timenode> %}
-{% </timeline> %}
+{% </step> %}
+{% </steps> %}
 
 ## Wiki sections
 
