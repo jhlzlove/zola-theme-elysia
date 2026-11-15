@@ -251,18 +251,18 @@
    步骤正文，支持完整 Markdown
    {% </step> %}
    {% </steps> %}
-   title 选填；默认在标题前显示自动序号，
-   type="timeline" 时改用时间线圆点样式（title 适合写日期）。
-   step 只放在 steps 内，节点之间留空行，且不要缩进 4 个空格以上 #}
-{% component steps() -%}
-<div class="steps" data-component="steps">{{ body | markdown | safe }}</div>
+   steps 的 type 选填：默认在 title 前显示自动序号，
+   type="timeline" 时整组改用时间线圆点样式（title 适合写日期）。
+   step 只有 title；step 只放在 steps 内，节点之间留空行，
+   且不要缩进 4 个空格以上 #}
+{% component steps(type = "") -%}
+{% set ty = type | default(value="") | lower | trim -%}
+<div class="steps{% if ty == "timeline" %} steps--timeline{% endif %}" data-component="steps"{% if ty %} data-type="{{ ty }}"{% endif %}>{{ body | markdown | safe }}</div>
 {% endcomponent steps -%}
 
-{% component step(title = "", type = "") -%}
+{% component step(title = "") -%}
 {% set t = title | default(value="") | trim -%}
-{% set ty = type | default(value="") | lower | trim -%}
-{% set is_timeline = ty == "timeline" -%}
-<div class="step{% if is_timeline %} step--timeline{% endif %}" data-component="step"{% if ty %} data-type="{{ ty }}"{% endif %}>{% if t %}<div class="step__head">{{ t }}</div>{% endif %}<div class="step__body">{{ body | markdown | safe }}</div></div>
+<div class="step" data-component="step">{% if t %}<div class="step__head">{{ t }}</div>{% endif %}<div class="step__body">{{ body | markdown | safe }}</div></div>
 {% endcomponent step -%}
 
 {# ── Gallery：自适应照片墙（grid / masonry / justified）────────────────

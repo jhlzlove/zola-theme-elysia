@@ -2412,7 +2412,7 @@ html[data-theme="dark"] .col-card--yellow{background:#2a230f;border-color:#7a620
 html[data-theme="dark"] .col-card--orange{background:#2a1a10;border-color:#7a4a20}
 
 /* Steps (nestable: steps > step, supports other block components inside)
-   step 默认在标题前显示自动序号；type="timeline" 使用空心圆点时间线样式。 */
+   steps 默认在标题前显示自动序号；steps type="timeline" 时整组使用空心圆点时间线样式。 */
 .steps{margin:18px 0;counter-reset:elysia-step}
 /* 直接子级限定：嵌套 steps 的序号/轨道互不影响 */
 .steps > .step{position:relative;padding-left:32px}
@@ -2425,8 +2425,8 @@ html[data-theme="dark"] .col-card--orange{background:#2a1a10;border-color:#7a4a2
 }
 .steps > .step:first-child::after{top:11px}
 .steps > .step:last-child::after{bottom:0}
-/* 序号：默认样式，CSS counter 自动递增；时间线节点不参与序号 */
-.steps > .step:not(.step--timeline)::before{
+/* 序号：默认样式，CSS counter 自动递增；时间线整组不参与序号 */
+.steps:not(.steps--timeline) > .step::before{
   counter-increment:elysia-step;
   content:counter(elysia-step);
   position:absolute;left:0;top:0;z-index:1;
@@ -2440,14 +2440,14 @@ html[data-theme="dark"] .col-card--orange{background:#2a1a10;border-color:#7a4a2
 }
 /* timeline 类型：8px 空心小圆（圆心 x=11，与轨道对齐），
    内圈用页面底色挡住轨道；光标落在节点上时填充 accent */
-.steps > .step--timeline::before{
+.steps--timeline > .step::before{
   content:"";position:absolute;left:7px;top:7px;z-index:1;
   width:8px;height:8px;box-sizing:border-box;border-radius:50%;
   border:2px solid var(--border-strong);
   background:var(--bg);
   transition:background .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
-.steps > .step--timeline:hover::before{
+.steps--timeline > .step:hover::before{
   background:var(--accent);
   border-color:var(--accent);
   box-shadow:0 0 0 3px var(--accent-ring);
@@ -2466,8 +2466,8 @@ html[data-theme="dark"] .col-card--orange{background:#2a1a10;border-color:#7a4a2
 .step__body > :last-child{margin-bottom:0}
 /* 无 title 的节点：序号/圆点对齐卡片首行，轨道从节点顶部接上上一节点
    （仅直接子级判定，嵌套不受影响） */
-.steps > .step:not(.step--timeline):not(:has(> .step__head))::before{top:13px}
-.steps > .step--timeline:not(:has(> .step__head))::before{top:20px}
+.steps:not(.steps--timeline) > .step:not(:has(> .step__head))::before{top:13px}
+.steps--timeline > .step:not(:has(> .step__head))::before{top:20px}
 .steps > .step:not(:has(> .step__head))::after{top:0}
 .steps > .step:first-child:not(:has(> .step__head))::after{top:24px}
 

@@ -799,9 +799,9 @@ Update the configuration file.
 ```
 {% endraw %}
 
-- Outer `steps`: no parameters; its body is a set of `step` blocks (nodes only, with blank lines between them).
-- Inner `step`: `title` is the node heading (optional). Use `type="timeline"` for the hollow-dot timeline style, suitable for dates. Without `type` (or with any other value), an automatic sequence number is shown before the title.
-- Numbers are generated with CSS and do not need to be written manually. Timeline-type nodes do not consume a number.
+- Outer `steps`: `type` is optional — omit it to show automatic sequence numbers before each `title`; use `type="timeline"` for the hollow-dot timeline style across the whole group, suitable for dates. Its body is a set of `step` blocks (nodes only, with blank lines between them).
+- Inner `step`: only one parameter, `title`, the node heading (optional); when omitted only the body is rendered.
+- Numbers are generated with CSS and do not need to be written manually. Timeline mode shows no numbers at all.
 - Node bodies support full Markdown and can nest other block/inline components; the whole `steps` can also live inside `tab` / `column` etc. — connector lines and numbers are scoped via direct-child selectors so nesting stays independent.
 - Keep block components indented by less than 4 spaces and leave blank lines between nodes, otherwise Markdown may treat them as code blocks or merge them into paragraphs.
 
@@ -809,6 +809,7 @@ Update the configuration file.
 
 | Parameter | Required | Description |
 | --- | --- | --- |
+| `type` | No | `timeline` shows the timeline dot style for the whole group; omitted or any other value shows automatic sequence numbers |
 | Body | Yes | A set of `step` blocks with blank lines between them |
 
 `step` parameters:
@@ -816,7 +817,6 @@ Update the configuration file.
 | Parameter | Required | Description |
 | --- | --- | --- |
 | `title` | No | Node heading, rendered verbatim; when omitted only the body is shown |
-| `type` | No | `timeline` shows the timeline dot style; omitted or any other value shows an automatic sequence number |
 | Body | Yes | Node text, full Markdown supported, other block/inline components may nest inside |
 
 **Rendered (numbered):**
@@ -839,14 +839,14 @@ Apply the new configuration.
 {% </step> %}
 {% </steps> %}
 
-**Rendered (timeline, `type="timeline"`):**
+**Rendered (timeline, `steps type="timeline"`):**
 
-{% <steps> %}
-{% <step title="2026-10-16, a quick note" type="timeline"> %}
+{% <steps type="timeline"> %}
+{% <step title="2026-10-16, a quick note"> %}
 some text, full Markdown supported.
 {% </step> %}
 
-{% <step title="2026-10-17, another note" type="timeline"> %}
+{% <step title="2026-10-17, another note"> %}
 some text
 {% </step> %}
 {% </steps> %}
