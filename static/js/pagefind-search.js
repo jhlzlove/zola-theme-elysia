@@ -1,15 +1,12 @@
-/* Elysia Pagefind local search — sidebar dropdown glue (ES module, injected in
- * <head> when [extra.search] provider = "pagefind").
- * The dedicated search page uses Pagefind's own UI (see search.html) instead.
+/* Elysia Pagefind local search — provider for search-core.js.
+ * Loaded as an ES module from <head> when [extra.search] provider = "pagefind".
+ * The dedicated search page uses Pagefind's own UI instead (see search.html).
  * Result URLs are rebased onto the deployment subpath (e.g. /repo/) when needed.
+ *
+ * Interaction code (sidebar dropdown, overlay, keyboard, a11y) lives in
+ * search-core.js; this file only knows how to query Pagefind and render hits.
  */
-'use strict';
-
-function qs(id) { return document.getElementById(id); }
-
-function escapeHtml(s) {
-  return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
+import { qs, escapeHtml, bindOverlay } from './search-core.js';
 
 /* "/repo/" style base path derived from the absolute site root rendered by Tera. */
 function basePathOf(siteRoot) {
@@ -32,13 +29,13 @@ function fixUrl(url, basePath) {
   return url;
 }
 
-function sidebarCtx() {
+function searchCtx() {
   const root = qs('searchRoot');
   if (!root || root.getAttribute('data-provider') !== 'pagefind') return null;
+  const basePath = basePathOf(root.getAttribute('data-site-root') || '/');
   return {
     bundle: root.getAttribute('data-bundle') || 'pagefind/pagefind.js',
-    basePath: basePathOf(root.getAttribute('data-site-root') || '/'),
-    searchPage: root.getAttribute('data-search-page') || fixUrl('/search/', basePathOf(root.getAttribute('data-site-root') || '/')),
+    basePath: basePath,
     limit: parseInt(root.getAttribute('data-hits-per-page') || '8', 10) || 8
   };
 }
@@ -67,7 +64,9 @@ function missingNotice() {
 function renderHits(items, container, basePath, query) {
   if (!container) return;
   if (!items || items.length === 0) {
-    container.innerHTML = '<div class="search__empty">未找到 “' + escapeHtml(query) + '” 相关结果</div>';
+    container.innerHTML = query
+      ? '<div class="search__empty">未找到 “' + escapeHtml(query) + '” 相关结果</div>'
+      : '<div class="search__empty">输入关键词搜索文章与知识库</div>';
     return;
   }
   container.innerHTML = items.map(function (d) {
@@ -83,21 +82,20 @@ function renderHits(items, container, basePath, query) {
       url = fixUrl(subs[0].url, basePath);
       if (subs[0].excerpt) excerpt = subs[0].excerpt;
     }
-    let html = '<a class="search__hit" href="' + escapeHtml(url) + '" role="option">'
+    return '<a class="search__hit" href="' + escapeHtml(url) + '" role="option">'
       + '<div class="search__hit-title">' + escapeHtml(title) + '</div>'
       + (excerpt ? '<div class="search__hit-desc">' + excerpt + '</div>' : '')
       + '<div class="search__hit-url">' + escapeHtml(url) + '</div>'
       + '</a>';
-    return html;
   }).join('');
 }
 
-async function doSearch(query, ctx, container) {
+async function runSearch(query, ctx, container, opts) {
   if (!container) return;
-  if (!query || query.trim().length < 1) {
-    container.innerHTML = '';
-    container.hidden = true;
-    return;
+  const loading = !!(opts && opts.loading);
+  if (loading) {
+    container.innerHTML = '<div class="search__empty">搜索中…</div>';
+    container.hidden = false;
   }
   const mod = await pf(ctx.bundle);
   if (!mod) {
@@ -117,101 +115,15 @@ async function doSearch(query, ctx, container) {
   }
 }
 
-function debounce(fn, wait) {
-  let t;
-  return function () {
-    const args = arguments;
-    clearTimeout(t);
-    t = setTimeout(function () { fn.apply(null, args); }, wait);
-  };
+const ctx = searchCtx();
+if (ctx) {
+  const overlayResults = qs('searchOverlayResults');
+  bindOverlay({
+    overlay: qs('searchOverlay'),
+    input: qs('searchOverlayInput'),
+    results: overlayResults,
+    // Opening the overlay lists everything (empty query is allowed there).
+    onOpen: function () { runSearch('', ctx, overlayResults, { loading: true }); },
+    onSearch: function (q) { runSearch(q, ctx, overlayResults); }
+  });
 }
-
-/* ── Sidebar ── */
-function bindSidebar(ctx) {
-  const input = qs('searchInput');
-  const results = qs('searchResults');
-  const clear = qs('searchClear');
-  if (!input || !results) return;
-  let activeIndex = -1;
-
-  function updateActive() {
-    const hits = results.querySelectorAll('.search__hit');
-    hits.forEach(function (el, i) {
-      el.classList.toggle('is-active', i === activeIndex);
-      if (i === activeIndex) el.scrollIntoView({ block: 'nearest' });
-    });
-  }
-
-  // Warm up the index on first focus so typing feels instant.
-  input.addEventListener('focus', function () { pf(ctx.bundle); }, { once: true });
-
-  // 清除按钮：仅有内容时显示，空白时隐藏（即时切换，不等防抖）
-  function syncClear() { if (clear) clear.hidden = !input.value.trim(); }
-  syncClear();
-
-  const run = debounce(function () {
-    const q = input.value.trim();
-    syncClear();
-    activeIndex = -1;
-    doSearch(q, ctx, results);
-  }, 260);
-
-  input.addEventListener('input', function () { syncClear(); run(); });
-  // Enter without an arrow selection goes to the full search page.
-  input.addEventListener('keydown', function (e) {
-    const hits = results.querySelectorAll('.search__hit');
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      activeIndex = Math.min(activeIndex + 1, hits.length - 1);
-      updateActive();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      activeIndex = Math.max(activeIndex - 1, -1);
-      updateActive();
-    } else if (e.key === 'Enter') {
-      if (activeIndex >= 0 && hits[activeIndex]) {
-        e.preventDefault();
-        hits[activeIndex].click();
-      } else if (input.value.trim()) {
-        window.location.href = ctx.searchPage + '?q=' + encodeURIComponent(input.value.trim());
-      }
-    } else if (e.key === 'Escape') {
-      results.hidden = true;
-      input.setAttribute('aria-expanded', 'false');
-      input.blur();
-    }
-  });
-
-  if (clear) {
-    clear.addEventListener('click', function () {
-      input.value = '';
-      clear.hidden = true;
-      results.innerHTML = '';
-      results.hidden = true;
-      input.focus();
-    });
-  }
-
-  document.addEventListener('click', function (e) {
-    const root = qs('searchRoot');
-    if (root && !root.contains(e.target)) {
-      results.hidden = true;
-      input.setAttribute('aria-expanded', 'false');
-    }
-  });
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === '/' && document.activeElement && !/input|textarea|select/i.test(document.activeElement.tagName)) {
-      e.preventDefault();
-      input.focus();
-    }
-  });
-
-  // Keep aria-expanded in sync when results show.
-  new MutationObserver(function () {
-    input.setAttribute('aria-expanded', String(!results.hidden && results.innerHTML !== ''));
-  }).observe(results, { childList: true, attributes: true, attributeFilter: ['hidden'] });
-}
-
-const sctx = sidebarCtx();
-if (sctx) bindSidebar(sctx);

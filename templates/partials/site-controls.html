@@ -1,0 +1,104 @@
+{# ############################################################################
+   # Shared: theme controls — theme toggle + settings popover
+   # Used by both the top header and the sidebar footer. Class-based so the
+   # same markup can exist twice without duplicate IDs.
+   # Settings: layout (side/top), palette, font, language.
+   # Context: cur_lang, config.
+   ############################################################################ #}
+{% set _i18n_on = true %}
+{% if config.extra.features is defined and config.extra.features.i18n is defined %}{% set _i18n_on = config.extra.features.i18n %}{% endif %}
+<div class="site-controls">
+  {# Light/dark only — the icon JS swaps .js-icon-sun / .js-icon-moon. #}
+  <button class="icon-btn js-theme-toggle" type="button" aria-label="{{ trans(key="theme_toggle", lang=cur_lang) }}" title="{{ trans(key="theme_toggle", lang=cur_lang) }}">
+    {{ <icon name="sun" class="js-icon-sun" style="display:none"/> }}
+    {{ <icon name="moon" class="js-icon-moon" style="display:none"/> }}
+  </button>
+
+  <div class="settings-wrap js-dropdown">
+    <button class="icon-btn js-dropdown-toggle settings-toggle" type="button"
+      aria-label="{{ trans(key="settings", lang=cur_lang) }}"
+      aria-expanded="false" aria-haspopup="true"
+      title="{{ trans(key="settings", lang=cur_lang) }}">
+      {{ <icon name="settings"/> }}
+    </button>
+    <div class="settings-panel js-dropdown-panel" hidden>
+      <div class="settings-panel__row">
+        <span class="settings-panel__label">{{ trans(key="settings_layout", lang=cur_lang) }}</span>
+        <div class="seg" role="group" aria-label="{{ trans(key="settings_layout", lang=cur_lang) }}">
+          <button class="seg__btn" type="button" data-layout-choice="side">{{ trans(key="layout_side", lang=cur_lang) }}</button>
+          <button class="seg__btn" type="button" data-layout-choice="top">{{ trans(key="layout_top", lang=cur_lang) }}</button>
+        </div>
+      </div>
+
+      <div class="settings-panel__row">
+        <span class="settings-panel__label">{{ trans(key="settings_palette", lang=cur_lang) }}</span>
+        <div class="settings-palettes" role="listbox" aria-label="{{ trans(key="settings_palette", lang=cur_lang) }}">
+          <button class="palette__option" data-palette="default" type="button" role="option" aria-selected="false"><span class="palette__dot" data-palette="default"></span><span class="palette__label">{{ trans(key="palette_default", lang=cur_lang) }}</span><span class="palette__check" aria-hidden="true">✓</span></button>
+          <button class="palette__option" data-palette="lime" type="button" role="option" aria-selected="false"><span class="palette__dot" data-palette="lime"></span><span class="palette__label">{{ trans(key="palette_lime", lang=cur_lang) }}</span><span class="palette__check" aria-hidden="true">✓</span></button>
+          <button class="palette__option" data-palette="orange" type="button" role="option" aria-selected="false"><span class="palette__dot" data-palette="orange"></span><span class="palette__label">{{ trans(key="palette_orange", lang=cur_lang) }}</span><span class="palette__check" aria-hidden="true">✓</span></button>
+          <button class="palette__option" data-palette="violet" type="button" role="option" aria-selected="false"><span class="palette__dot" data-palette="violet"></span><span class="palette__label">{{ trans(key="palette_violet", lang=cur_lang) }}</span><span class="palette__check" aria-hidden="true">✓</span></button>
+          <label class="palette__option palette__option--custom" data-palette="custom" role="option" aria-selected="false" title="{{ trans(key="palette_custom_accent", lang=cur_lang) }}">
+            <input type="color" class="palette__color-input js-accent-input" value="#0ea5e9" aria-label="{{ trans(key="palette_custom_accent", lang=cur_lang) }}">
+            <span class="palette__dot palette__dot--custom" data-palette="custom"></span>
+            <span class="palette__label">{{ trans(key="palette_custom", lang=cur_lang) }}</span>
+            <span class="palette__check" aria-hidden="true">✓</span>
+          </label>
+        </div>
+      </div>
+
+      {% if config.extra.style is defined and config.extra.style.fonts is defined and config.extra.style.fonts | length > 0 %}
+      <div class="settings-panel__row">
+        <span class="settings-panel__label">{{ trans(key="settings_font", lang=cur_lang) }}</span>
+        <select class="settings-select js-font-select" aria-label="{{ trans(key="settings_font", lang=cur_lang) }}">
+          {% for f in config.extra.style.fonts %}
+          <option value="{{ f.id }}"{% if config.extra.style.default_font is defined and config.extra.style.default_font == f.id %} selected{% endif %}>{{ f.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      {% if _i18n_on and config.languages %}
+      <div class="settings-panel__row settings-panel__row--last">
+        <span class="settings-panel__label">{{ trans(key="settings_language", lang=cur_lang) }}</span>
+        <div class="settings-langs">
+          {# Default language: its own page link when available, otherwise the home page. #}
+          {% set _default_code = config.default_language %}
+          {% set _default_href = get_url(path="/", trailing_slash=true) %}
+          {% if page is defined %}
+            {% if page.lang is defined and page.lang == _default_code %}{% set _default_href = page.permalink | safe %}{% endif %}
+            {% if page.translations is defined %}{% for t in page.translations %}{% if t.lang == _default_code %}{% set_global _default_href = t.permalink | safe %}{% endif %}{% endfor %}{% endif %}
+          {% elif section is defined %}
+            {% if section.lang is defined and section.lang == _default_code %}{% set _default_href = section.permalink | safe %}{% endif %}
+            {% if section.translations is defined %}{% for t in section.translations %}{% if t.lang == _default_code %}{% set_global _default_href = t.permalink | safe %}{% endif %}{% endfor %}{% endif %}
+          {% endif %}
+          <a class="settings-lang{% if cur_lang == _default_code %} is-active{% endif %}" href="{{ _default_href | safe }}"{% if cur_lang == _default_code %} aria-current="page"{% endif %}>{% if _default_code == "zh" %}中文{% elif _default_code == "en" %}English{% else %}{{ _default_code }}{% endif %}</a>
+
+          {# Current non-default language — keep it visible in the switcher. #}
+          {% if cur_lang != _default_code %}
+          <a class="settings-lang is-active" href="{{ current_url | default(value=_default_href) | safe }}" aria-current="page">{% if cur_lang == "zh" %}中文{% elif cur_lang == "en" %}English{% else %}{{ cur_lang }}{% endif %}</a>
+          {% endif %}
+
+          {# Other languages. On localized pages Zola includes the default language
+             in config.languages, so skip it to avoid a duplicate entry.
+             The href lives in a global because Tera loop-local variables shadow
+             set_global assignments made inside nested translation loops. #}
+          {% set_global _ctrl_lang_href = "" %}
+          {% for _code, _opts in config.languages %}
+            {% if _code != _default_code and _code != cur_lang %}
+            {% set_global _ctrl_lang_href = get_url(path=_code ~ "/", trailing_slash=true) %}
+            {% if page is defined %}
+              {% if page.lang is defined and page.lang == _code %}{% set_global _ctrl_lang_href = page.permalink | safe %}{% endif %}
+              {% if page.translations is defined %}{% for t in page.translations %}{% if t.lang == _code %}{% set_global _ctrl_lang_href = t.permalink | safe %}{% endif %}{% endfor %}{% endif %}
+            {% elif section is defined %}
+              {% if section.lang is defined and section.lang == _code %}{% set_global _ctrl_lang_href = section.permalink | safe %}{% endif %}
+              {% if section.translations is defined %}{% for t in section.translations %}{% if t.lang == _code %}{% set_global _ctrl_lang_href = t.permalink | safe %}{% endif %}{% endfor %}{% endif %}
+            {% endif %}
+            <a class="settings-lang" href="{{ _ctrl_lang_href | safe }}">{% if _code == "zh" %}中文{% elif _code == "en" %}English{% else %}{{ _code }}{% endif %}</a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>

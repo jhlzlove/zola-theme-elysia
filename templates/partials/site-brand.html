@@ -1,0 +1,18 @@
+{# ############################################################################
+   # Shared: site brand (avatar + title + optional motto)
+   # Context: cur_lang must be set by base.html.
+   # Optional: brand_class = "brand" (sidebar) | "site-brand" (header)
+   ############################################################################ #}
+{% set _brand_class = brand_class | default(value="brand") %}
+<a class="{{ _brand_class }}" href="{{ get_url(path="/", lang=cur_lang, trailing_slash=true) | safe }}">
+  <span class="brand__avatar-wrap" aria-hidden="true">
+    <span class="brand__avatar brand__avatar--placeholder">{{ config.title | truncate(length=2, end="") | upper }}</span>
+    {% if config.extra.avatar %}
+    <img class="brand__avatar brand__avatar--img" src="{{ get_url(path=config.extra.avatar) | safe }}" alt="" loading="lazy" onerror="this.remove()">
+    {% endif %}
+  </span>
+  <span class="brand__text">
+    <span class="brand__title">{{ config.title }}</span>
+    {% if config.extra.site_motto %}<span class="brand__motto">{{ config.extra.site_motto }}</span>{% endif %}
+  </span>
+</a>

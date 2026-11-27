@@ -1,0 +1,29 @@
+{# ############################################################################
+   # Global search overlay — opened by the header button, "/" or Ctrl/Cmd+K.
+   # Results are rendered by pagefind-search.js / search.js via #searchOverlayResults.
+   # Context: cur_lang, search_ph, search_use_algolia, search_use_pagefind.
+   ############################################################################ #}
+{% if search_use_algolia or search_use_pagefind %}
+<div class="search-overlay" id="searchOverlay" hidden>
+  <div class="search-overlay__scrim" data-search-close></div>
+  <div class="search-overlay__panel" role="dialog" aria-modal="true" aria-labelledby="searchOverlayLabel">
+    <label class="sr-only" id="searchOverlayLabel" for="searchOverlayInput">{{ trans(key="search", lang=cur_lang) }}</label>
+    <div class="search-overlay__bar">
+      {{ <icon name="search" class="search-overlay__icon"/> }}
+      <input id="searchOverlayInput" class="search-overlay__input" type="search" placeholder="{{ search_ph }}" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="searchOverlayResults">
+      <button class="search-overlay__close" type="button" data-search-close aria-label="{{ trans(key="search_close", lang=cur_lang) }}">✕</button>
+    </div>
+    <div id="searchOverlayResults" class="search-overlay__results" role="listbox" aria-label="{{ trans(key="search_results", lang=cur_lang) }}"></div>
+    <div class="search-overlay__foot">
+      <span class="search-overlay__hint">
+        <kbd>↑</kbd><kbd>↓</kbd> {{ trans(key="search_hint_select", lang=cur_lang) }}
+        <span aria-hidden="true">·</span>
+        <kbd>Enter</kbd> {{ trans(key="search_hint_open", lang=cur_lang) }}
+        <span aria-hidden="true">·</span>
+        <kbd>Esc</kbd> {{ trans(key="search_hint_close", lang=cur_lang) }}
+      </span>
+      <a class="search-overlay__all" href="{{ get_url(path="search/", lang=cur_lang, trailing_slash=true) | safe }}">{{ trans(key="search_all_results", lang=cur_lang) }}</a>
+    </div>
+  </div>
+</div>
+{% endif %}

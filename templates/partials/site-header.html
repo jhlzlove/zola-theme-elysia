@@ -1,0 +1,26 @@
+{# ############################################################################
+   # Header — mobile menu button + brand + top navigation + actions
+   # Rendered on every page; CSS shows the top nav only in data-layout="top".
+   # Context: cur_lang, search_use_algolia, search_use_pagefind.
+   ############################################################################ #}
+<header class="site-header" id="siteHeader">
+  <div class="site-header__inner">
+    <button class="menu-btn" id="drawerBtn" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="{{ trans(key="nav_menu", lang=cur_lang) }}">
+      {{ <icon name="menu"/> }}
+    </button>
+    {% set brand_class = "site-brand" %}
+    {% include "partials/site-brand.html" %}
+    {% include "partials/top-nav.html" %}
+    <div class="site-header__actions">
+      {% set socials_class = "socials socials--header" %}
+      {% include "partials/site-socials.html" %}
+      {% if search_use_algolia or search_use_pagefind %}
+      {# Icon-only: opens the same overlay as the sidebar trigger (both are .js-search-open). #}
+      <button class="header-search js-search-open" type="button" aria-haspopup="dialog" aria-controls="searchOverlay" aria-label="{{ trans(key="search", lang=cur_lang) }}" title="{{ trans(key="search", lang=cur_lang) }}">
+        {{ <icon name="search" width="18" height="18"/> }}
+      </button>
+      {% endif %}
+      {% include "partials/site-controls.html" %}
+    </div>
+  </div>
+</header>

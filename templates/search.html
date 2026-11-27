@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}搜索 — {{ config.title }}{% endblock title %}
+{% block title %}{{ trans(key="search_page_title", lang=cur_lang) }} — {{ config.title }}{% endblock title %}
 
 {% block head %}
 <meta name="robots" content="noindex">
@@ -9,11 +9,11 @@
 
 {% block content %}
 <div class="page-header">
-  <h1>搜索</h1>
+  <h1>{{ trans(key="search_page_title", lang=cur_lang) }}</h1>
   {% if search_use_algolia %}
-  <p>基于 Algolia 的全站搜索，输入关键词实时检索</p>
+  <p>{{ trans(key="search_page_desc_algolia", lang=cur_lang) }}</p>
   {% else %}
-  <p>基于本地 Pagefind 索引的全站搜索，输入关键词实时检索</p>
+  <p>{{ trans(key="search_page_desc_pagefind", lang=cur_lang) }}</p>
   {% endif %}
 </div>
 
@@ -23,7 +23,7 @@
 </div>
 
 <div class="notice" style="margin-top:18px">
-  <p class="muted" style="font-size:0.8125rem;margin:0">提示：按 <kbd>/</kbd> 快速聚焦侧边栏搜索；本页支持 <code>?q=关键词</code> 直达。本地索引在每次构建后运行 <code>pagefind_extended --site public</code> 生成（中文必须用 extended，普通版不支持中文分词）。</p>
+  <p class="muted" style="font-size:0.8125rem;margin:0">{{ trans(key="search_page_hint_pagefind", lang=cur_lang) }}</p>
 </div>
 {% elif search_use_algolia %}
 <div class="search-page" data-algolia-page
@@ -33,21 +33,21 @@
   data-hits-per-page="{{ search_hits_page }}">
   <div class="search-page__wrap">
     {{ <icon name="search" class="search-page__icon"/> }}
-    <input id="searchPageInput" class="search-page__input" type="search" placeholder="{{ search_ph }}" autocomplete="off" spellcheck="false" aria-label="搜索">
+    <input id="searchPageInput" class="search-page__input" type="search" placeholder="{{ search_ph }}" autocomplete="off" spellcheck="false" aria-label="{{ trans(key="search", lang=cur_lang) }}">
   </div>
   <div id="searchPageStats" class="search-page__stats" aria-live="polite"></div>
-  <div id="searchPageResults" class="search__results" style="position:static;max-height:none;box-shadow:none;border:none;padding:0;background:transparent" role="listbox" aria-label="搜索结果"></div>
+  <div id="searchPageResults" class="search__results" style="position:static;max-height:none;box-shadow:none;border:none;padding:0;background:transparent" role="listbox" aria-label="{{ trans(key="search_results", lang=cur_lang) }}"></div>
   {% if search_powered %}
   <div class="search__powered" style="margin-top:12px">Search by <a href="https://www.algolia.com" target="_blank" rel="noopener">Algolia</a></div>
   {% endif %}
 </div>
 
 <div class="notice" style="margin-top:18px">
-  <p class="muted" style="font-size:0.8125rem;margin:0">提示：按 <kbd>/</kbd> 快速聚焦侧边栏搜索；本页支持 <code>?q=关键词</code> 直达。</p>
+  <p class="muted" style="font-size:0.8125rem;margin:0">{{ trans(key="search_page_hint_algolia", lang=cur_lang) }}</p>
 </div>
 {% else %}
 <div class="notice">
-  <p><strong>搜索未启用</strong></p>
+  <p><strong>{{ trans(key="search_disabled_title", lang=cur_lang) }}</strong></p>
   <p class="muted" style="font-size:0.8125rem"><code>[extra.search] provider</code> 为 <code>none</code>（或 <code>algolia</code> 但缺少 key），侧边栏与本站均不显示搜索框。本地搜索请在 <code>zola.toml</code> 中配置：</p>
   <pre style="background:var(--bg-muted);border:1px solid var(--border);padding:12px;border-radius:8px;overflow:auto;font-size:0.75rem"><code>[extra.search]
 enable = true

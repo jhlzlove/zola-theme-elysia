@@ -1,0 +1,20 @@
+{# ############################################################################
+   # Wiki: 侧栏固定区 — 项目切换头
+   # 由 base.html 的 {% block sidebar_top %} 渲染，位于 .sidebar__head 内；
+   # 滚动下方目录树时保持可见。目录树本体见 wiki/sidebar.html。
+   # 调用方：wiki/page.html、wiki/doc.html（wiki/grid.html 根页不渲染目录树）
+   ############################################################################ #}
+{# 与 wiki/sidebar.html 同步的解析：项目 slug 由 current_path 推导，
+   再探测该节是否存在（仅 wiki/ 下直接放的零散页面 slug 不是节，探测失败即不渲染）。 #}
+{% set _wiki_current = "" %}
+{% if page is defined and page.permalink is defined %}{% set _wiki_current = page.permalink %}{% elif section is defined and section.permalink is defined %}{% set _wiki_current = section.permalink %}{% endif %}
+{% set _wiki_cp = "" %}
+{% if current_path is defined %}{% set _wiki_cp = current_path %}{% endif %}
+{% set _wiki_slug = <wiki_slug current_path={_wiki_cp} cur_lang={cur_lang} default_lang={config.default_language}/> %}
+{% if _wiki_slug != "" %}
+  {% set _wiki_section = "wiki/" ~ _wiki_slug ~ "/_index.md" %}
+  {% set _wiki_probe = get_section(path=_wiki_section, lang=cur_lang, allow_missing=true) %}
+  {% if _wiki_probe %}
+{{ <wiki_nav path={_wiki_section} lang={cur_lang} current={_wiki_current} variant="head" /> }}
+  {% endif %}
+{% endif %}

@@ -1,121 +1,15 @@
 {# ############################################################################
-   # DEPRECATED 兼容垫片：与 blog/page.html 同步，保持默认 page_template 可用
-   # 新内容请用 template="blog/page.html"；wiki 请用 "wiki/page.html"
-   # Blog: 文章页（桌面右侧大纲 + 窄屏悬浮按钮）
+   # DEPRECATED 兼容垫片 / compatibility shim
+   #
+   # Zola falls back to `templates/page.html` for any page whose section does not
+   # set `page_template`. This file exists only for that fallback, so it must stay
+   # byte-for-behaviour identical to blog/page.html.
+   #
+   # It used to be a full copy of blog/page.html, which drifted the moment either
+   # file was edited (the two had already diverged). Inheriting instead means the
+   # markup lives in exactly one place.
+   #
+   # New content: set `page_template = "blog/page.html"` in its `_index.md`.
+   # Wiki content: `page_template = "wiki/page.html"`.
    ############################################################################ #}
-{% extends "base.html" %}
-
-{% block title %}{{ page.title }} — {{ config.title }}{% endblock title %}
-
-{% block head %}
-  <meta property="og:title" content="{{ page.title }}">
-  <meta property="og:type" content="article">
-  <meta property="og:url" content="{{ page.permalink | safe }}">
-  {% if page.description %}<meta property="og:description" content="{{ page.description }}">{% endif %}
-{% endblock head %}
-
-{% block content %}
-{# # Blog: 加密判定提前（移动端 TOC / 大纲抑制与正文锁共用） #}
-{% set is_encrypted = page.extra.encrypted | default(value=false) %}
-<div class="content-area">
-  <div class="content-area__primary">
-    <article class="article">
-      <header class="article__header" data-pagefind-body>
-        <div class="article__kicker">
-          {% if page.extra.sticky %}
-            <span class="post-card__pin">{{ <icon name="pin" width="14" height="14"/> }} 置顶</span>
-          {% endif %}
-          {% if page.extra.encrypted %}
-            <span class="badge">{{ <icon name="lock" width="12" height="12"/> }} 加密</span>
-          {% endif %}
-          {% if page.taxonomies.categories %}
-            {% for cat in page.taxonomies.categories %}<span class="tag tag--category">{{ cat }}</span>{% endfor %}
-          {% endif %}
-          {% if page.taxonomies.tags %}
-            {% for tag in page.taxonomies.tags %}<span class="tag">{{ tag }}</span>{% endfor %}
-          {% endif %}
-        </div>
-        <h1 class="article__title">{{ page.title }}</h1>
-        <div class="article__meta">
-          {% if page.date %}<span>{{ <icon name="clock" width="14" height="14"/> }} {{ page.date | date(format="%Y-%m-%d") }}</span>{% endif %}
-          {% if page.updated %}<span>更新于 {{ page.updated | date(format="%Y-%m-%d") }}</span>{% endif %}
-          {% if config.extra.features.show_reading_time %}<span>{{ <icon name="edit" width="14" height="14"/> }} {{ page.reading_time }} 分钟 · {{ page.word_count }} 字</span>{% endif %}
-          {% if page.extra.author %}<span>作者 {{ page.extra.author }}</span>{% endif %}
-        </div>
-      </header>
-
-      {# # Blog: 过期提示（单篇 extra.expiry_enable > 全局；优先级与实现见 partials/article-expiry.html） #}
-      {% include "partials/article-expiry.html" %}
-
-      {# # Blog: 加密锁 / 正文（首行缩进等正文容器逻辑见 partials/article-content.html） #}
-      {% if is_encrypted %}
-        <div class="encrypted" id="encryptedBox" data-password-key="{{ page.extra.password | default(value="") | safe }}" data-hint="{{ page.extra.password_hint | default(value="") | safe }}">
-          <div class="encrypted__icon">🔒</div>
-          <div class="encrypted__title">文章已加密</div>
-          <div class="encrypted__desc">请输入密码以查看正文{% if page.extra.password_hint %}（提示：{{ page.extra.password_hint }}）{% endif %}</div>
-          <form class="encrypted__form" id="encryptedForm" onsubmit="return false">
-            <input class="encrypted__input" id="encryptedInput" type="password" placeholder="输入密码" autocomplete="off" aria-label="密码">
-            <button class="encrypted__btn" id="encryptedBtn" type="submit">解锁</button>
-          </form>
-          <div class="encrypted__error" id="encryptedError" role="alert">密码错误，请重试</div>
-        </div>
-      {% endif %}
-      {% include "partials/article-content.html" %}
-    </article>
-
-    {# # Blog: 许可声明（正文末，随内容进 RSS；与 blog/page.html 同步） #}
-    {% include "partials/license.html" %}
-
-    {# # Blog: 上一篇 / 下一篇 #}
-    {% include "partials/pager-blog.html" %}
-
-    {# # Blog: 评论区 #}
-    {% include "partials/comments.html" %}
-  </div>
-</div>
-{% endblock content %}
-
-{% block toc_float %}
-{# # Blog: 悬浮大纲（仅窄屏显示；桌面端走下方右侧 aside） #}
-{% set toc_locked = page.extra.encrypted | default(value=false) %}
-{% if not toc_locked and config.extra.features.toc | default(value=true) and page.toc | length > 0 %}
-{% set toc = page.toc %}
-{% include "partials/toc-list.html" %}
-{% endif %}
-{% endblock toc_float %}
-
-{% block toc %}
-{# # Blog: 桌面端右侧大纲（窄屏隐藏，走悬浮按钮） #}
-<aside class="toc-aside" id="tocAside" aria-label="Table of contents">
-    {% set toc_locked = page.extra.encrypted | default(value=false) %}
-    {% if not toc_locked and config.extra.features.toc | default(value=true) and page.toc | length > 0 %}
-    <nav class="toc" id="toc">
-      <div class="toc__title">{{ <icon name="toc" width="14" height="14"/> }} {{ trans(key="toc_title", lang=lang) }}</div>
-      <ol class="toc__list">
-        {% for h1 in page.toc %}
-          <li>
-            <a href="{{ h1.permalink | safe }}">{{ h1.title }}</a>
-            {% if h1.children %}
-              <ol class="toc__list toc__list--h3">
-                {% for h2 in h1.children %}
-                  <li><a href="{{ h2.permalink | safe }}">{{ h2.title }}</a>
-                    {% if h2.children %}
-                      <ol class="toc__list toc__list--h4">
-                        {% for h3 in h2.children %}<li><a href="{{ h3.permalink | safe }}">{{ h3.title }}</a></li>{% endfor %}
-                      </ol>
-                    {% endif %}
-                  </li>
-                {% endfor %}
-              </ol>
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ol>
-    </nav>
-    {% endif %}
-  </aside>
-{% endblock toc %}
-
-{% block scripts %}
-{% include "partials/comments-scripts.html" %}
-{% endblock scripts %}
+{% extends "blog/page.html" %}

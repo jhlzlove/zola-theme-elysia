@@ -1,0 +1,80 @@
+{# ############################################################################
+   # Shared: top navigation — [[extra.nav]] with one level of children
+   # Context: cur_lang / current_path. Always rendered in the header; CSS shows
+   # it only in data-layout="top" above the mobile breakpoint.
+   # URL + label resolution lives in components-nav.html.
+   ############################################################################ #}
+{% set nav_items = [] %}
+{% if config.extra.nav is defined %}
+  {% set nav_items = config.extra.nav %}
+{% elif config.extra.menus is defined %}
+  {% set nav_items = config.extra.menus %}
+{% endif %}
+{% if nav_items | length > 0 %}
+<nav class="topnav" id="topnav" aria-label="Primary">
+  <ul class="topnav__list">
+  {% for item in nav_items %}
+    {% set raw_url = item.url | default(value="") %}
+    {% set item_external_raw = <nav_external url={raw_url}/> %}
+    {% set item_external = item_external_raw == "1" %}
+    {% set item_path = <nav_path url={raw_url} cur_lang={cur_lang} default_lang={config.default_language}/> %}
+    {% set item_href = <nav_href url={raw_url} cur_lang={cur_lang} default_lang={config.default_language}/> %}
+    {% set item_label = <nav_label name={item.name | default(value="")} key={item.name_key | default(value="")} cur_lang={cur_lang}/> %}
+    {% set item_active = current_path is defined and current_path == item_path %}
+    {% if not item_external and raw_url != "" and raw_url != "/" and current_path is defined and current_path is starting_with(pat=item_path) %}
+      {% set item_active = true %}
+    {% endif %}
+    {# children: configured inline, or generated from content when children_from is set #}
+    {% set auto_children = item.children_from | default(value="") %}
+    {% set configured_children = item.children | default(value=[]) %}
+    {% set has_children = configured_children | length > 0 or auto_children != "" %}
+    {% set_global _top_group_active = item_active %}
+    {% if has_children %}
+      {% for child in configured_children %}
+        {% set child_url = child.url | default(value="") %}
+        {% set child_path = <nav_path url={child_url} cur_lang={cur_lang} default_lang={config.default_language}/> %}
+        {% set child_external_raw = <nav_external url={child_url}/> %}
+        {% set child_active = current_path is defined and current_path == child_path %}
+        {% if child_external_raw != "1" and child_url != "" and child_url != "/" and current_path is defined and current_path is starting_with(pat=child_path) %}
+          {% set child_active = true %}
+        {% endif %}
+        {% if child_active %}{% set_global _top_group_active = true %}{% endif %}
+      {% endfor %}
+    {% endif %}
+    <li class="topnav__item{% if has_children %} topnav__item--has-sub js-dropdown{% endif %}{% if _top_group_active %} is-active{% endif %}">
+    {% if has_children %}
+      {% if raw_url != "" %}
+      <a class="topnav__link{% if item_active %} is-active{% endif %}" href="{{ item_href | safe }}"{% if item_active %} aria-current="page"{% endif %}{% if item_external %} target="_blank" rel="noopener"{% endif %}>{% if item.icon is defined and item.icon != "" %}<span class="topnav__icon" aria-hidden="true">{{ item.icon }}</span>{% endif %}{{ item_label }}</a>
+      <button class="topnav__caret js-dropdown-toggle" type="button" aria-expanded="false" aria-label="{{ item_label }}">{{ <icon name="chevron-down" width="13" height="13"/> }}</button>
+      {% else %}
+      <button class="topnav__link js-dropdown-toggle" type="button" aria-expanded="false">{% if item.icon is defined and item.icon != "" %}<span class="topnav__icon" aria-hidden="true">{{ item.icon }}</span>{% endif %}{{ item_label }} {{ <icon name="chevron-down" width="13" height="13"/> }}</button>
+      {% endif %}
+      <div class="topnav__dropdown js-dropdown-panel" hidden>
+        {% if auto_children == "wiki" %}
+        {{ <wiki_projects lang={cur_lang} current_url={current_url | default(value="")} variant="top"/> }}
+        {% else %}
+        {% for child in configured_children %}
+          {% set child_url = child.url | default(value="") %}
+          {% set child_external_raw = <nav_external url={child_url}/> %}
+          {% set child_href = <nav_href url={child_url} cur_lang={cur_lang} default_lang={config.default_language}/> %}
+          {% set child_path = <nav_path url={child_url} cur_lang={cur_lang} default_lang={config.default_language}/> %}
+          {% set child_label = <nav_label name={child.name | default(value="")} key={child.name_key | default(value="")} cur_lang={cur_lang}/> %}
+          {% set child_active = current_path is defined and current_path == child_path %}
+          {% if child_external_raw != "1" and child_url != "" and child_url != "/" and current_path is defined and current_path is starting_with(pat=child_path) %}
+            {% set child_active = true %}
+          {% endif %}
+          <a class="topnav__sub-link{% if child_active %} is-active{% endif %}" href="{{ child_href | safe }}"{% if child_active %} aria-current="page"{% endif %}{% if child_external_raw == "1" %} target="_blank" rel="noopener"{% endif %}>
+            {% if child.icon is defined and child.icon != "" %}<span class="topnav__sub-icon" aria-hidden="true">{{ child.icon }}</span>{% endif %}
+            <span>{{ child_label }}</span>
+          </a>
+        {% endfor %}
+        {% endif %}
+      </div>
+    {% else %}
+      <a class="topnav__link{% if item_active %} is-active{% endif %}" href="{{ item_href | safe }}"{% if item_active %} aria-current="page"{% endif %}{% if item_external %} target="_blank" rel="noopener"{% endif %}>{% if item.icon is defined and item.icon != "" %}<span class="topnav__icon" aria-hidden="true">{{ item.icon }}</span>{% endif %}{{ item_label }}</a>
+    {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+</nav>
+{% endif %}

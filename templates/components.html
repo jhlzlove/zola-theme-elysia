@@ -324,4 +324,4 @@
   （传入后输出 role="img" + aria-label，否则为装饰性 aria-hidden）。
   新增图标只需在 static/icons.svg 追加 <symbol>，改动后同步下行 ?v=。 #}
 {% component icon(name = "", class = "", width = "", height = "", id = "", style = "", label = "") -%}
-<svg{% if id %} id="{{ id }}"{% endif %}{% if class %} class="{{ class }}"{% endif %}{% if width %} width="{{ width }}"{% endif %}{% if height %} height="{{ height }}"{% endif %}{% if style %} style="{{ style }}"{% endif %} {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true"{% endif %}><use href="{{ get_url(path="icons.svg") | safe }}?v=20261008#i-{{ name }}"></use></svg>{% endcomponent icon -%}
+<svg{% if id %} id="{{ id }}"{% endif %}{% if class %} class="{{ class }}"{% endif %}{% if width %} width="{{ width }}"{% endif %}{% if height %} height="{{ height }}"{% endif %}{% if style %} style="{{ style }}"{% endif %} {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true"{% endif %}><use href="{{ get_url(path="icons.svg") | safe }}?v=20261125#i-{{ name }}"></use></svg>{% endcomponent icon -%}

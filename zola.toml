@@ -36,57 +36,42 @@ avatar = "/avatar.jpg"
 avatar_alt = "Elysia"
 site_motto = "不修来世不修仙 且留大道在人间"
 
-# ── Top Navigation Buttons (wrap automatically, 4 per row on desktop) ──
-# icon is optional, can be emoji / svg name / url
+# ── Navigation — [[extra.nav]] ──
+# 顶层项可带 children（桌面下拉 / 侧栏折叠 / 移动端抽屉展开）；省略 url 时该项只作为分组。
 # 菜单名称双模式（与 [extra.features].i18n 开关正交，均可用）：
 # - name = "博客"：直接显示，零 translations 维护成本；
 # - name_key = "menu_blog"：经 trans(key, lang=cur_lang) 翻译，需在 [translations] 与各 [languages.<code>.translations] 中定义；
 # - 两者都写时 name 优先。
 # - URL 保持与语言无关的形式（如 "/"、"/wiki/"），模板按 cur_lang 自动加前缀
-[[extra.menus]]
+[[extra.nav]]
 name_key = "menu_blog"
 url = "/"
 icon = "✍️"
 
-[[extra.menus]]
+children = [
+  { name_key = "menu_categories", url = "/categories/", icon = "📁" },
+  { name_key = "menu_tags", url = "/tags/", icon = "🏷️" },
+  { name_key = "menu_archive", url = "/archive/", icon = "🗂️" },
+]
+
+[[extra.nav]]
 name_key = "menu_wiki"
 url = "/wiki/"
 icon = "📚"
+# 子项自动从 content/wiki 读取（顶层 wiki/<project>/_index.md）：
+# 顺序取各项目 _index.md 的 weight；只列当前语言有 _index.<lang>.md 的项目；
+# 项目里写 [extra] nav = false 可排除，nav_title / nav_icon 可覆盖标签与图标。
+children_from = "wiki"
 
-[[extra.menus]]
-name_key = "menu_archive"
-url = "/archive/"
-icon = "🗂️"
-
-[[extra.menus]]
-name_key = "menu_categories"
-url = "/categories/"
-icon = "📁"
-
-[[extra.menus]]
-name_key = "menu_tags"
-url = "/tags/"
-icon = "🏷️"
-
-[[extra.menus]]
-name_key = "menu_heatmap"
-url = "/heatmap/"
-icon = "🔥"
-
-[[extra.menus]]
-name_key = "menu_resume"
-url = "/resume/"
-icon = "📄"
-
-[[extra.menus]]
-name_key = "menu_friends"
-url = "/friends/"
-icon = "👥"
-
-[[extra.menus]]
-name_key = "menu_links"
-url = "/links/"
-icon = "🔗"
+[[extra.nav]]
+name_key = "menu_more"
+icon = "⋯"
+children = [
+  { name_key = "menu_heatmap", url = "/heatmap/", icon = "🔥" },
+  { name_key = "menu_resume", url = "/resume/", icon = "📄" },
+  { name_key = "menu_friends", url = "/friends/", icon = "👥" },
+  { name_key = "menu_links", url = "/links/", icon = "🔗" },
+]
 
 # ── Social Icons (bottom) ──
 [[extra.socials]]
@@ -109,7 +94,7 @@ icon = "mail"
 [extra.footer]
 icp = ""
 police = ""
-moe = "20268080"
+moe = "萌 ICP 备案 20268080 号"
 text = """
 <span id="jinrishici-sentence"></span> <script src="https://sdk.jinrishici.com/v2/browser/jinrishici.js" charset="utf-8"></script>
 
@@ -126,16 +111,30 @@ head = [
 ]
 
 # ── Style / Palette / Fonts ──
-# palette: "default" | "lime" | "orange" | "violet"
+# palette: "default" | "lime" | "orange" | "violet" | "custom"
 # font_base_size: 全站基准字号（html rem 锚点；除正文/代码/简历外的 UI 文字都以此缩放）
 # font_body_size: 文章正文；font_code_size: 代码块；font_*_family 为完整字体栈
+# fonts: 字体切换器列表（name 显示名，family 正文字体栈，code_family 可选代码字体栈）
+# default_font: 与 fonts[].id 对应；为空则使用 font_body_family / font_code_family
 [extra.style]
+# ── Navigation layout ──
+# "side" (default): fixed sidebar inside the 1440px reading container
+# "top": sticky top bar with dropdown groups
+# Visitors can switch at runtime from the settings panel; config is the default.
+layout = "side"
 default_palette = "default"
+default_font = "wenkai"
 font_base_size = "16px"
 font_body_size = "1rem"
 font_code_size = "0.875rem"
 font_body_family = ["LXGW WenKai Screen", "Maple Mono NF CN", "Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"]
 font_code_family = ["JetBrains Mono", "Maple Mono NF CN", "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"]
+fonts = [
+  { id = "wenkai", name = "霞鹜文楷", family = ["LXGW WenKai Screen", "Maple Mono NF CN", "Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"], code_family = ["JetBrains Mono", "Maple Mono NF CN", "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"] },
+  { id = "sans", name = "系统黑体", family = ["Inter", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "PingFang SC", "Microsoft YaHei", "sans-serif"] },
+  { id = "serif", name = "宋体", family = ["Noto Serif SC", "Songti SC", "SimSun", "Georgia", "serif"] },
+  { id = "mono", name = "等宽", family = ["Maple Mono NF CN", "JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"], code_family = ["Maple Mono NF CN", "JetBrains Mono", "ui-monospace", "Menlo", "Consolas", "monospace"] },
+]
 
 # ── Comments ──
 # enable 总开关；provider: "giscus" | "artalk" | "waline" | "none"
@@ -246,7 +245,7 @@ katex_enable = true
 lightbox_enable = true
 
 # ── Translations — 默认语言 (zh) ──
-# 增删菜单时：只需在 [[extra.menus]] 中改一套，同步在此与 [languages.en.translations] 中增删对应 key
+# 增删菜单时：只需在 [[extra.nav]] 中改一套，同步在此与 [languages.en.translations] 中增删对应 key
 [translations]
 menu_blog = "博客"
 menu_wiki = "Wiki"
@@ -257,10 +256,11 @@ menu_heatmap = "热力图"
 menu_resume = "简历"
 menu_friends = "友链"
 menu_links = "工具集"
+menu_more = "更多"
 article_expiry = "本文最后更新于 {date}，距今已有 {diff} 天（超过 {days} 天未更新），内容可能已过时，请注意甄别。"
 toc_title = "目录"
 toc_on_this_page = "本页目录"
-search_placeholder = "搜索文章..."
+search_placeholder = "搜索文章与知识库"
 license_text = """
 本文作者：{author}
 
@@ -268,6 +268,85 @@ license_text = """
 
 许可协议: 本文遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 转载请注明出处.
 """
+
+# ── UI 文案 ── 界面共享文案。模板一律通过 trans(key=…, lang=cur_lang) 读取，
+# 不再用 `{% if cur_lang == "en" %}` 二选一，因此新增语言时只需补这里的 key。
+# 带数值的文案拆成 prefix/suffix，由模板把数字插在中间（trans() 不做插值）。
+skip_to_content = "跳到正文"
+nav_menu = "菜单"
+sidebar_label = "侧边栏"
+back_to_top = "返回顶部"
+social_links = "社交链接"
+search = "搜索"
+search_close = "关闭搜索"
+search_results = "搜索结果"
+search_clear = "清空搜索"
+search_hint_select = "选择"
+search_hint_open = "打开"
+search_hint_close = "关闭"
+search_all_results = "全部结果"
+search_page_title = "搜索"
+search_page_desc_pagefind = "基于本地 Pagefind 索引的全站搜索，输入关键词实时检索"
+search_page_desc_algolia = "基于 Algolia 的全站搜索，输入关键词实时检索"
+search_disabled_title = "搜索未启用"
+toc_float_label = "文章目录"
+footer_filing_label = "网站备案信息"
+# 设置面板
+settings = "设置"
+sidebar_footer_hint = "主题与偏好"
+settings_layout = "布局"
+layout_side = "侧栏"
+layout_top = "顶部"
+settings_palette = "配色"
+palette_default = "素雅黑"
+palette_lime = "鹅黄绿"
+palette_orange = "活力橙"
+palette_violet = "梦幻紫"
+palette_custom = "自定义"
+palette_custom_accent = "自定义配色"
+settings_font = "字体"
+settings_language = "语言"
+theme_toggle = "切换主题"
+# 文章
+article_pinned = "置顶"
+article_encrypted = "加密"
+article_updated = "更新于"
+article_author = "作者"
+reading_time_minutes = " 分钟"
+reading_time_words = " 字"
+locked_title = "文章已加密"
+locked_desc = "请输入密码以查看正文"
+locked_hint_prefix = "（提示："
+locked_hint_suffix = "）"
+password_label = "密码"
+password_placeholder = "输入密码"
+password_unlock = "解锁"
+password_error = "密码错误，请重试"
+prev_post = "上一篇"
+next_post = "下一篇"
+# 列表 / 分页 / 空状态
+posts_count_suffix = " 篇"
+date_format = "%Y年%m月%d日"
+taxonomy_filtered_suffix = " 篇文章 · 已过滤 wiki"
+wiki_toc_label = "Wiki 目录"
+wiki_back_to = "返回 "
+wiki_switch_project = "切换项目"
+wiki_all_projects = "全部知识库"
+search_page_hint_pagefind = "提示：按 / 或 Ctrl/⌘ K 打开搜索浮层；本页支持 ?q=关键词 直达。本地索引在每次构建后运行 pagefind_extended --site public 生成（中文必须用 extended，普通版不支持中文分词）。"
+search_page_hint_algolia = "提示：按 / 或 Ctrl/⌘ K 打开搜索浮层；本页支持 ?q=关键词 直达。"
+prev_page = "‹ 上一页"
+next_page = "下一页 ›"
+list_empty = "还没有内容，去 content/ 创建你的第一篇文章吧。"
+loading = "加载中"
+pagination_hint_suffix = " 篇文章 · 建议在 _index.md 中设置 paginate_by 以启用分页"
+archive_empty = "暂无归档"
+taxonomy_summary_suffix = " 个"
+taxonomy_dir_hint = " · 以目录形式展示"
+view_category = "查看分类"
+# 404
+not_found_title = "页面未找到"
+not_found_desc = "你访问的页面不存在或已被移动。"
+back_home = "← 返回首页"
 
 [languages.en]
 title = "Elysia EN"
@@ -288,8 +367,82 @@ menu_heatmap = "Heatmap"
 menu_resume = "Resume"
 menu_friends = "Friends"
 menu_links = "Tools"
+menu_more = "More"
 article_expiry = "This article was last updated on {date} ({diff} days ago, over the {days}-day threshold). The content may be outdated, please verify the information."
 toc_title = "On this page"
 toc_on_this_page = "On this page"
-search_placeholder = "Search posts..."
+search_placeholder = "Search posts and wikis"
 license_text = "Author: {author} · Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) · Please credit the [original article]({url}) when sharing"
+
+# ── UI strings (English) ── mirror of [translations]; add new languages the same way.
+skip_to_content = "Skip to content"
+nav_menu = "Menu"
+sidebar_label = "Sidebar"
+back_to_top = "Back to top"
+social_links = "Social links"
+search = "Search"
+search_close = "Close search"
+search_results = "Search results"
+search_clear = "Clear search"
+search_hint_select = "select"
+search_hint_open = "open"
+search_hint_close = "close"
+search_all_results = "All results"
+search_page_title = "Search"
+search_page_desc_pagefind = "Full-text search over the local Pagefind index."
+search_page_desc_algolia = "Full-text search powered by Algolia."
+search_disabled_title = "Search is disabled"
+toc_float_label = "Table of contents"
+footer_filing_label = "Site registration"
+settings = "Settings"
+sidebar_footer_hint = "Theme & preferences"
+settings_layout = "Layout"
+layout_side = "Sidebar"
+layout_top = "Top bar"
+settings_palette = "Palette"
+palette_default = "Zinc"
+palette_lime = "Lime"
+palette_orange = "Orange"
+palette_violet = "Violet"
+palette_custom = "Custom"
+palette_custom_accent = "Custom accent"
+settings_font = "Font"
+settings_language = "Language"
+theme_toggle = "Toggle theme"
+article_pinned = "Pinned"
+article_encrypted = "Encrypted"
+article_updated = "Updated"
+article_author = "Author"
+reading_time_minutes = " min read"
+reading_time_words = " words"
+locked_title = "This article is encrypted"
+locked_desc = "Enter the password to read it"
+locked_hint_prefix = " (hint: "
+locked_hint_suffix = ")"
+password_label = "Password"
+password_placeholder = "Password"
+password_unlock = "Unlock"
+password_error = "Wrong password, please try again"
+prev_post = "Previous"
+next_post = "Next"
+posts_count_suffix = " posts"
+date_format = "%Y-%m-%d"
+taxonomy_filtered_suffix = " posts · wiki excluded"
+wiki_toc_label = "Wiki contents"
+wiki_back_to = "Back to "
+wiki_switch_project = "Switch project"
+wiki_all_projects = "All knowledge bases"
+search_page_hint_pagefind = "Tip: press / or Ctrl/⌘ K to open the search overlay; this page also accepts ?q=. The local index is rebuilt after each build with pagefind_extended --site public (use the extended build for Chinese — the standard build has no CJK segmentation)."
+search_page_hint_algolia = "Tip: press / or Ctrl/⌘ K to open the search overlay; this page also accepts ?q=."
+prev_page = "‹ Prev"
+next_page = "Next ›"
+list_empty = "Nothing here yet — create your first post under content/."
+loading = "Loading"
+pagination_hint_suffix = " posts · set paginate_by in _index.md to enable pagination"
+archive_empty = "No entries yet"
+taxonomy_summary_suffix = " "
+taxonomy_dir_hint = " · shown as folders"
+view_category = "View category"
+not_found_title = "Page not found"
+not_found_desc = "The page you requested does not exist or has moved."
+back_home = "← Back home"

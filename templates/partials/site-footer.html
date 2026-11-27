@@ -1,0 +1,39 @@
+{# ############################################################################
+   # Footer — copyright text plus optional ICP / police / MOE filings.
+   # Driven by [extra.footer]; every field is optional and empty hides it.
+   # Context: config, cur_lang.
+   ############################################################################ #}
+{% if config.extra.footer is defined %}
+{% set footer = config.extra.footer %}
+{% set has_text = footer.text is defined and footer.text != "" %}
+{% set has_icp = footer.icp is defined and footer.icp != "" %}
+{% set has_police = footer.police is defined and footer.police != "" %}
+{% set has_moe = footer.moe is defined and footer.moe != "" %}
+{% if has_text %}
+<footer class="site-footer">
+  <div class="site-footer__copyright">{{ footer.text | markdown | safe }}</div>
+</footer>
+{% endif %}
+{% if has_icp or has_police or has_moe %}
+<div class="site-footer__filings" aria-label="{{ trans(key="footer_filing_label", lang=cur_lang) }}">
+  {% if has_icp %}
+  <a class="site-footer__filing" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">
+    {{ <icon name="shield-check"/> }}
+    <span>{{ footer.icp }}</span>
+  </a>
+  {% endif %}
+  {% if has_police %}
+  <a class="site-footer__filing" href="https://beian.mps.gov.cn/" target="_blank" rel="noopener">
+    {{ <icon name="shield-text"/> }}
+    <span>{{ footer.police }}</span>
+  </a>
+  {% endif %}
+  {% if has_moe %}
+  <a class="site-footer__filing" href="https://icp.gov.moe/" target="_blank" rel="noopener">
+    {{ <icon name="moe"/> }}
+    <span>{{ footer.moe }}</span>
+  </a>
+  {% endif %}
+</div>
+{% endif %}
+{% endif %}

@@ -4,6 +4,10 @@
    ############################################################################ #}
 {% extends "base.html" %}
 
+{% block sidebar_top %}
+{% include "wiki/sidebar-head.html" %}
+{% endblock sidebar_top %}
+
 {% block sidebar %}
 {% include "wiki/sidebar.html" %}
 {% endblock sidebar %}

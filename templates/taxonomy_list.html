@@ -40,7 +40,7 @@
 
 <div class="page-header">
   <h1>{{ taxonomy.name | capitalize }}</h1>
-  <p>共 {{ display_terms | length }} 个{{ taxonomy.name }}{% if taxonomy.name == "categories" %} · 以目录形式展示{% endif %}</p>
+  <p>{{ display_terms | length }}{{ trans(key="taxonomy_summary_suffix", lang=cur_lang) }}{{ taxonomy.name }}{% if taxonomy.name == "categories" %}{{ trans(key="taxonomy_dir_hint", lang=cur_lang) }}{% endif %}</p>
 </div>
 
 {% if taxonomy.name == "categories" %}
@@ -68,11 +68,11 @@
         {{ <icon name="folder"/> }}
       </span>
       <span class="cat-dir__name">{{ item.name }}</span>
-      <span class="cat-dir__count">{{ item.count }} 篇</span>
+      <span class="cat-dir__count">{{ item.count }}{{ trans(key="posts_count_suffix", lang=cur_lang) }}</span>
       <span class="cat-dir__arrow" aria-hidden="true">
         {{ <icon name="chevron-down" width="16" height="16"/> }}
       </span>
-      <a class="cat-dir__link" href="{{ item.permalink | safe }}" aria-label="查看分类 {{ item.name }}" onclick="event.stopPropagation()">→</a>
+      <a class="cat-dir__link" href="{{ item.permalink | safe }}" aria-label="{{ trans(key="view_category", lang=cur_lang) }} {{ item.name }}" onclick="event.stopPropagation()">→</a>
     </summary>
     <ul class="cat-dir__list">
       {% for page in term_pages | sort(attribute="date") | reverse %}
@@ -88,8 +88,8 @@
             {% endif %}
           </span>
           <span class="cat-dir__file-title">{{ page.title }}</span>
-          {% if page.extra.encrypted %}<span class="cat-dir__badge">加密</span>{% endif %}
-          {% if page.extra.sticky %}<span class="cat-dir__badge cat-dir__badge--pin">置顶</span>{% endif %}
+          {% if page.extra.encrypted %}<span class="cat-dir__badge">{{ trans(key="article_encrypted", lang=cur_lang) }}</span>{% endif %}
+          {% if page.extra.sticky %}<span class="cat-dir__badge cat-dir__badge--pin">{{ trans(key="article_pinned", lang=cur_lang) }}</span>{% endif %}
         </a>
         <span class="cat-dir__file-meta">
           {% if page.taxonomies.tags %}
@@ -108,7 +108,7 @@
 
 {% else %}
 {# —— 标签：仅显示一种，去重后带数量 —— #}
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">
+<div class="term-cloud" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">
 {% for item in display_terms | sort(attribute="count") | reverse %}
   <a class="nav-btn" href="{{ item.permalink | safe }}" style="text-decoration:none">
     <span class="tag" style="border:none;background:var(--bg-muted)">{{ item.name }}</span>

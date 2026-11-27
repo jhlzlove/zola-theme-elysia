@@ -10,6 +10,18 @@
    Language: Zola 0.23 requires canonical path + lang for get_section, so every
    component takes lang explicitly (component scope has no page language). #}
 {# 篇数 = 本节点直属页面 + 全部后代节点的直属页面（分组与平铺都计入）。 #}
+{# Wiki 项目 slug：从 current_path 取 wiki/<slug>，自动跳过语言前缀。
+   组件看不到 page/section，所以这里不走上层目录遍历；wiki/sidebar-head.html
+   与 wiki/sidebar.html 共用本组件，避免各自重复推导。
+   末尾补 "///" 保证 parts[1..3] 恒存在，不会越界。 #}
+{% component wiki_slug(current_path = "", cur_lang = "zh", default_lang = "zh") -%}
+{%- set parts = (current_path ~ "///") | split(pat="/") -%}
+{%- if cur_lang != default_lang and parts[1] == cur_lang -%}
+  {%- if parts[2] == "wiki" and parts[3] != "" -%}{{ parts[3] }}{%- endif -%}
+{%- else -%}
+  {%- if parts[1] == "wiki" and parts[2] != "" -%}{{ parts[2] }}{%- endif -%}
+{%- endif -%}
+{% endcomponent wiki_slug -%}
 {% component wiki_count(path, lang) -%}
 {% set s0 = get_section(path=path, lang=lang) -%}
 {% set_global _wikin = s0.pages | length -%}
@@ -36,11 +48,15 @@
 {# 平铺扫描：本节点页面 + 所有无 title 子目录的页面（深度优先），一起并入当前层级 #}
 {% set s = get_section(path=path, lang=lang) -%}
 {% for p in s.pages -%}
+{# 页面标题若已带 “01 ·” 前缀，只显示标题主体，避免与侧栏自动序号重复 #}
+{% set _display_title = p.title %}
+{% if p.title is matching(pat="^[0-9][0-9]? · ") %}
+  {% set _display_title = p.title | split(pat=" · ") | last %}
+{% endif %}
 <li class="wiki-side-nav__item{% if p.permalink == current %} is-current{% endif %}">
   <a href="{{ p.permalink | safe }}"{% if p.permalink == current %} aria-current="page"{% endif %}>
     <span class="wiki-side-nav__index"></span>
-    <span class="wiki-side-nav__item-title">{{ p.title }}</span>
-    {% if p.permalink == current %}<span class="wiki-side-nav__here">· 在读</span>{% endif %}
+    <span class="wiki-side-nav__item-title">{{ _display_title }}</span>
   </a>
 </li>
 {% endfor -%}
@@ -63,7 +79,7 @@
   <details class="wiki-group" open>
     <summary class="wiki-group__head">
       <a class="wiki-group__title" href="{{ g.permalink | safe }}">{{ g.title }}</a>
-      <span class="wiki-group__count">{{ <wiki_count path={sub} lang={lang} /> }} 篇</span>
+      <span class="wiki-group__caret" aria-hidden="true">{{ <icon name="chevron-down" width="15" height="15"/> }}</span>
     </summary>
     <ol class="wiki-side-nav__list wiki-side-nav__list--nested">
       {{ <wiki_nav_flat path={sub} lang={lang} current={current} /> }}
@@ -77,27 +93,53 @@
 {% endfor -%}
 {% endcomponent wiki_nav_groups -%}
 
-{% component wiki_nav(path, lang, current = "", variant = "side") -%}
+{% component wiki_nav(path, lang, current = "", variant = "tree") -%}
 {% set s = get_section(path=path, lang=lang) -%}
 {% if variant == "mobile" -%}
 <details class="wiki-mobile" id="wikiMobile">
   <summary class="toc-mobile__summary">
     <span class="toc-mobile__label">📚 {{ s.title }}</span>
-    <span class="toc-mobile__count">{{ <wiki_count path={path} lang={lang} /> }} 篇</span>
+    <span class="toc-mobile__count">{{ <wiki_count path={path} lang={lang} /> }}{{ trans(key="posts_count_suffix", lang=lang) }}</span>
   </summary>
-  <nav class="wiki-mobile__nav" aria-label="Wiki 目录">
+  <nav class="wiki-mobile__nav" aria-label="{{ trans(key="wiki_toc_label", lang=lang) }}">
     <ol class="wiki-side-nav__list">
       {{ <wiki_nav_flat path={path} lang={lang} current={current} /> }}
       {{ <wiki_nav_groups path={path} lang={lang} current={current} /> }}
     </ol>
   </nav>
 </details>
-{% else -%}
-<nav class="wiki-side-nav" aria-label="Wiki 目录">
-  <div class="wiki-side-nav__head">
-    <a class="wiki-side-nav__title" href="{{ s.permalink | safe }}" title="回到 {{ s.title }} 主页">{{ s.title }}</a>
-    <span class="wiki-side-nav__count">{{ <wiki_count path={path} lang={lang} /> }} 篇</span>
+{% elif variant == "head" -%}
+{# 项目切换头：只含「返回 Wiki / 当前项目 / 项目下拉」，由 wiki/sidebar-head.html
+   放进侧栏固定区，滚动目录树时保持可见。 #}
+{% set root = get_section(path="wiki/_index.md", lang=lang) -%}
+<div class="wiki-side-nav__head js-dropdown">
+  <a class="wiki-side-nav__back" href="{{ root.permalink | safe }}" aria-label="{{ trans(key="wiki_back_to", lang=lang) }}{{ root.title | default(value="Wiki") }}" title="{{ trans(key="wiki_back_to", lang=lang) }}{{ root.title | default(value="Wiki") }}">
+    {{ <icon name="chevron-down" width="16" height="16"/> }}
+  </a>
+  <button class="wiki-side-nav__project js-dropdown-toggle" type="button" aria-expanded="false" aria-haspopup="true" aria-label="{{ trans(key="wiki_switch_project", lang=lang) }}">
+    <span class="wiki-side-nav__title">{{ s.title }}</span>
+    <span class="wiki-side-nav__switch" aria-hidden="true">{{ <icon name="chevrons-up-down" width="15" height="15"/> }}</span>
+  </button>
+  <div class="wiki-side-nav__projects js-dropdown-panel" data-dropdown-flip hidden>
+    <div class="wiki-side-nav__projects-label">{{ trans(key="wiki_switch_project", lang=lang) }}</div>
+    <a class="wiki-side-nav__project-link is-current" href="{{ s.permalink | safe }}" aria-current="true">{{ s.title }}</a>
+    {% for _sub in root.subsections -%}
+    {% set _proj = get_section(path=_sub, lang=lang) -%}
+    {% if _proj.title and _proj.permalink != s.permalink -%}
+    <a class="wiki-side-nav__project-link" href="{{ _proj.permalink | safe }}">{{ _proj.title }}</a>
+    {% endif -%}
+    {% endfor -%}
+    <div class="wiki-side-nav__projects-divider" aria-hidden="true"></div>
+    <a class="wiki-side-nav__all" href="{{ root.permalink | safe }}">
+      {{ <icon name="chevron-down" width="15" height="15"/> }}
+      <span>{{ trans(key="wiki_all_projects", lang=lang) }}</span>
+    </a>
   </div>
+</div>
+<div class="wiki-side-nav__rule" aria-hidden="true"></div>
+{% else -%}
+{# 目录树：在固定头下方独立滚动。 #}
+<nav class="wiki-side-nav" aria-label="{{ trans(key="wiki_toc_label", lang=lang) }}">
   <ol class="wiki-side-nav__list">
     {{ <wiki_nav_flat path={path} lang={lang} current={current} /> }}
     {{ <wiki_nav_groups path={path} lang={lang} current={current} /> }}
@@ -105,3 +147,33 @@
 </nav>
 {% endif -%}
 {% endcomponent wiki_nav -%}
+
+{# 主导航里的 wiki 项目列表：直接读 content/wiki 的顶层 subsections，
+   不再逐个写进 [[extra.nav]].children。
+   - 顺序：subsections 已按各项目 _index.md 的 weight 排序
+   - 语言：get_section(..., lang=lang) 只返回该语言有 _index.<lang>.md 的项目
+   - 排除：项目 _index.md 里写 [extra] nav = false
+   - 覆盖标签/图标：[extra] nav_title / nav_icon
+   variant="side" 输出 <li>（侧栏子项），variant="top" 输出兄弟 <a>（顶栏下拉）。 #}
+{% component wiki_projects(lang = "zh", current_url = "", variant = "side") -%}
+{% set root = get_section(path="wiki/_index.md", lang=lang, allow_missing=true) -%}
+{% if root -%}
+{% for sub in root.subsections -%}
+{% set p = get_section(path=sub, lang=lang) -%}
+{% set skip = false -%}
+{% if p.extra is defined and p.extra.nav is defined and p.extra.nav == false -%}{% set skip = true -%}{% endif -%}
+{% if not skip -%}
+{% set label = p.title -%}
+{% if p.extra is defined and p.extra.nav_title is defined and p.extra.nav_title != "" -%}{% set label = p.extra.nav_title -%}{% endif -%}
+{% set icon = "" -%}
+{% if p.extra is defined and p.extra.nav_icon is defined -%}{% set icon = p.extra.nav_icon -%}{% endif -%}
+{% set active = current_url != "" and current_url is starting_with(pat=p.permalink) -%}
+{% if variant == "top" -%}
+<a class="topnav__sub-link{% if active %} is-active{% endif %}" href="{{ p.permalink | safe }}"{% if active %} aria-current="page"{% endif %}>{% if icon != "" %}<span class="topnav__sub-icon" aria-hidden="true">{{ icon }}</span>{% endif %}<span>{{ label }}</span></a>
+{% else -%}
+<li><a class="side-nav__link side-nav__link--sub{% if active %} is-active{% endif %}" href="{{ p.permalink | safe }}"{% if active %} aria-current="page"{% endif %}>{% if icon != "" %}<span class="side-nav__icon" aria-hidden="true">{{ icon }}</span>{% endif %}<span class="side-nav__label">{{ label }}</span></a></li>
+{% endif -%}
+{% endif -%}
+{% endfor -%}
+{% endif -%}
+{% endcomponent wiki_projects -%}

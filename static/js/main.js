@@ -3,6 +3,10 @@
   const html = document.documentElement;
   const LS_THEME = 'elysia-theme';
   const LS_PALETTE = 'elysia-palette';
+  const LS_ACCENT = 'elysia-accent';
+  const LS_LAYOUT = 'elysia-layout';
+  const LS_FONT = 'elysia-font';
+  const CUSTOM_ACCENT_FALLBACK = '#0ea5e9';
 
   // ── Theme ── 仅亮/暗两档，默认亮色
   function applyTheme(t){
@@ -14,19 +18,15 @@
   function syncThemeIcon(){
     const cur = localStorage.getItem(LS_THEME) || 'light';
     const normalized = (cur==='dark') ? 'dark' : 'light';
-    const sun=document.getElementById('iconSun'), moon=document.getElementById('iconMoon'), monitor=document.getElementById('iconMonitor');
-    if(sun&&moon&&monitor){
-      // 亮色下显示月亮（提示切暗色），暗色下显示太阳（提示切亮色）
-      sun.style.display = normalized==='dark' ? 'block' : 'none';
-      moon.style.display = normalized==='light' ? 'block' : 'none';
-      monitor.style.display = 'none';
-    }
-    const btn=document.getElementById('themeToggle');
-    if(btn){
+    const suns=document.querySelectorAll('.js-icon-sun'), moons=document.querySelectorAll('.js-icon-moon');
+    // 亮色下显示月亮（提示切暗色），暗色下显示太阳（提示切亮色）
+    suns.forEach(el=>{ el.style.display = normalized==='dark' ? 'block' : 'none'; });
+    moons.forEach(el=>{ el.style.display = normalized==='light' ? 'block' : 'none'; });
+    document.querySelectorAll('.js-theme-toggle').forEach(btn=>{
       if(normalized==='dark') btn.title = '暗色模式 - 点击切换为亮色';
       else btn.title = '亮色模式 - 点击切换为暗色';
       btn.setAttribute('aria-label', btn.title);
-    }
+    });
   }
   function getIsDark(){
     const attr = html.getAttribute('data-theme');
@@ -70,10 +70,10 @@
     setTimeout(notifyThemeChange, 300);
     setTimeout(notifyThemeChange, 1000);
     if(_themeClickBound) return;
-    const btn=document.getElementById('themeToggle');
-    if(btn){
+    const btns=document.querySelectorAll('.js-theme-toggle');
+    if(btns.length){
       _themeClickBound = true;
-      btn.addEventListener('click', ()=>{
+      btns.forEach(btn=>btn.addEventListener('click', ()=>{
         var cur = localStorage.getItem(LS_THEME) || 'light';
         if(cur!=='dark' && cur!=='light') cur='light';
         var next = cur==='light' ? 'dark' : 'light';
@@ -84,142 +84,273 @@
         notifyThemeChange();
         setTimeout(notifyThemeChange, 250);
         setTimeout(notifyThemeChange, 900);
-      });
+      }));
     }
   }
 
   // ── Palette ──
+  // Custom accents are stored separately from the palette name. The CSS
+  // variables live inline on <html> so they can win over every palette rule;
+  // switching back to a preset removes them and lets the CSS palette apply.
+  function normalizeAccent(v){
+    if(typeof v !== 'string') return '';
+    var s = v.trim();
+    if(/^#[0-9a-f]{3}$/i.test(s)){
+      return ('#' + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2) + s.charAt(3) + s.charAt(3)).toLowerCase();
+    }
+    if(/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
+    return '';
+  }
+  function savedAccent(){
+    try{ return normalizeAccent(localStorage.getItem(LS_ACCENT)) || CUSTOM_ACCENT_FALLBACK; }
+    catch(e){ return CUSTOM_ACCENT_FALLBACK; }
+  }
+  function accentFg(hex){
+    var n = parseInt(hex.slice(1), 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return (r * .299 + g * .587 + b * .114) > 150 ? '#111111' : '#ffffff';
+  }
+  function accentRing(hex){
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',.2)';
+  }
+  function syncCustomSwatch(hex){
+    html.style.setProperty('--custom-accent', hex);
+    document.querySelectorAll('.js-accent-input').forEach(inp=>{
+      if(inp.value !== hex) inp.value = hex;
+    });
+  }
+  function applyCustomAccent(hex, persist){
+    var c = normalizeAccent(hex) || CUSTOM_ACCENT_FALLBACK;
+    syncCustomSwatch(c);
+    html.style.setProperty('--accent', c);
+    html.style.setProperty('--accent-fg', accentFg(c));
+    html.style.setProperty('--accent-soft', 'color-mix(in srgb, ' + c + ' 14%, var(--bg))');
+    html.style.setProperty('--accent-ring', accentRing(c));
+    if(persist){ try{ localStorage.setItem(LS_ACCENT, c); }catch(e){} }
+  }
+  function clearCustomAccent(){
+    ['--accent', '--accent-fg', '--accent-soft', '--accent-ring'].forEach(prop=>{
+      html.style.removeProperty(prop);
+    });
+  }
   function applyPalette(p){
-    html.setAttribute('data-palette', p);
-    localStorage.setItem(LS_PALETTE, p);
+    const name = p || 'default';
+    if(name === 'custom') applyCustomAccent(savedAccent(), false);
+    else clearCustomAccent();
+    html.setAttribute('data-palette', name);
+    try{ localStorage.setItem(LS_PALETTE, name); }catch(e){}
     document.querySelectorAll('.palette__dot').forEach(el=>{
-      el.classList.toggle('is-active', el.getAttribute('data-palette')===p);
+      el.classList.toggle('is-active', el.getAttribute('data-palette')===name);
     });
     document.querySelectorAll('.palette__option').forEach(el=>{
-      const isActive = el.getAttribute('data-palette')===p;
+      const isActive = el.getAttribute('data-palette')===name;
       el.classList.toggle('is-active', isActive);
       el.setAttribute('aria-selected', String(isActive));
     });
   }
-  let _paletteBound = false;
-  function initPalette(){
-    const saved = localStorage.getItem(LS_PALETTE);
-    const def = html.getAttribute('data-palette') || 'default';
-    const cur = saved || def;
-    applyPalette(cur);
-    if(_paletteBound) return;
-    // 若 DOM 尚未就绪（defer 异常），延迟到下一次
-    if(!document.getElementById('paletteToggle') && !document.querySelector('.palette__dot')) return;
-    _paletteBound = true;
-    // legacy direct dots (if any)
-    document.querySelectorAll('.palette__dot').forEach(btn=>{
-      btn.addEventListener('click', ()=>{
-        const p = btn.getAttribute('data-palette');
-        if(p) applyPalette(p);
-      });
-    });
-    // new dropdown options
-    document.querySelectorAll('.palette__option').forEach(btn=>{
-      btn.addEventListener('click', ()=>{
-        const p = btn.getAttribute('data-palette');
-        if(p){
-          applyPalette(p);
-          // close dropdown
-          const dd = document.getElementById('paletteDropdown');
-          const tg = document.getElementById('paletteToggle');
-          if(dd){ dd.hidden = true; dd.classList.remove('is-open'); }
-          if(tg) tg.setAttribute('aria-expanded','false');
-        }
-      });
-    });
-    // dropdown toggle
-    const toggle = document.getElementById('paletteToggle');
-    const dropdown = document.getElementById('paletteDropdown');
-    const wrap = document.getElementById('paletteWrap');
-    if(toggle && dropdown && wrap){
-      toggle.addEventListener('click', (e)=>{
-        e.stopPropagation();
-        const isHidden = dropdown.hidden;
-        dropdown.hidden = !isHidden;
-        dropdown.classList.toggle('is-open', isHidden);
-        toggle.setAttribute('aria-expanded', String(isHidden));
-        // close lang if open
-        const ld=document.getElementById('langDropdown');
-        const lt=document.getElementById('langToggle');
-        if(ld && !ld.hidden){
-          ld.hidden=true; ld.classList.remove('is-open'); if(lt) lt.setAttribute('aria-expanded','false');
-        }
-      });
-      // close on outside click
-      document.addEventListener('click', (e)=>{
-        try{
-          if(!wrap.contains(e.target)){
-            dropdown.hidden = true;
-            dropdown.classList.remove('is-open');
-            toggle.setAttribute('aria-expanded','false');
-          }
-        }catch(err){}
-      });
-      // close on Escape
-      document.addEventListener('keydown', (e)=>{
-        if(e.key === 'Escape' && !dropdown.hidden){
-          dropdown.hidden = true;
-          dropdown.classList.remove('is-open');
-          toggle.setAttribute('aria-expanded','false');
-          toggle.focus();
-        }
-      });
-    } else if(toggle && dropdown){
-      // fallback without wrap
-      toggle.addEventListener('click', (e)=>{
-        e.stopPropagation();
-        const willShow = dropdown.hidden;
-        dropdown.hidden = !willShow;
-        dropdown.classList.toggle('is-open', willShow);
-        toggle.setAttribute('aria-expanded', String(willShow));
-      });
+  // ── Dropdowns (settings popovers) ──
+  function closeDropdown(wrap){
+    if(!wrap) return;
+    const panel=wrap.querySelector('.js-dropdown-panel');
+    const toggles=wrap.querySelectorAll('.js-dropdown-toggle');
+    if(panel){
+      panel.hidden = true;
+      panel.style.maxHeight = '';
     }
+    wrap.classList.remove('is-open','is-flipped');
+    toggles.forEach(t=>t.setAttribute('aria-expanded','false'));
   }
-
-  // ── Language switch ──
-  function initLang(){
-    const toggle=document.getElementById('langToggle');
-    const dropdown=document.getElementById('langDropdown');
-    const wrap=document.getElementById('langWrap');
-    if(!toggle||!dropdown) return;
-    const w = wrap || toggle.parentElement;
-    toggle.addEventListener('click', (e)=>{
-      e.stopPropagation();
-      const isHidden = dropdown.hidden;
-      dropdown.hidden = !isHidden;
-      dropdown.classList.toggle('is-open', isHidden);
-      toggle.setAttribute('aria-expanded', String(isHidden));
-      // close palette if open
-      const pd=document.getElementById('paletteDropdown');
-      const pt=document.getElementById('paletteToggle');
-      if(pd && !pd.hidden){
-        pd.hidden=true; pd.classList.remove('is-open'); if(pt) pt.setAttribute('aria-expanded','false');
-      }
+  // Panels marked data-dropdown-flip open downwards by default, but flip above
+  // their toggle when the scroll container has more room above than below
+  // (e.g. the wiki project switcher in the mobile drawer, above the pinned footer).
+  function positionFlipPanel(wrap){
+    const panel=wrap.querySelector('.js-dropdown-panel[data-dropdown-flip]');
+    const toggle=wrap.querySelector('.js-dropdown-toggle');
+    if(!panel||!toggle) return;
+    const scroller=panel.closest('.sidebar__scroll');
+    const bounds=(scroller||document.documentElement).getBoundingClientRect();
+    const btn=toggle.getBoundingClientRect();
+    const cssMax=parseFloat(getComputedStyle(panel).maxHeight);
+    const cap=Number.isFinite(cssMax) ? cssMax : Infinity;
+    const desired=Math.min(panel.scrollHeight, cap);
+    const below=bounds.bottom-btn.bottom-8;
+    const above=btn.top-bounds.top-8;
+    const flip=below<desired && above>below;
+    wrap.classList.toggle('is-flipped', flip);
+    const room=Math.min(flip?above:below, cap);
+    panel.style.maxHeight=Math.max(140, Math.floor(room))+'px';
+  }
+  function closeAllDropdowns(){
+    document.querySelectorAll('.js-dropdown.is-open').forEach(wrap=>closeDropdown(wrap));
+  }
+  let _dropdownBound = false;
+  function initDropdowns(){
+    if(_dropdownBound) return;
+    const wraps=document.querySelectorAll('.js-dropdown');
+    if(!wraps.length) return;
+    _dropdownBound = true;
+    wraps.forEach(wrap=>{
+      const toggles=wrap.querySelectorAll('.js-dropdown-toggle');
+      const panel=wrap.querySelector('.js-dropdown-panel');
+      if(!toggles.length||!panel) return;
+      toggles.forEach(toggle=>toggle.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        const willOpen = panel.hidden;
+        document.querySelectorAll('.js-dropdown').forEach(other=>{ if(other!==wrap) closeDropdown(other); });
+        panel.hidden = !willOpen;
+        wrap.classList.toggle('is-open', willOpen);
+        toggles.forEach(t=>t.setAttribute('aria-expanded', String(willOpen)));
+        if(willOpen) positionFlipPanel(wrap);
+      }));
     });
     document.addEventListener('click', (e)=>{
-      try{
-        if(w && w.contains(e.target)) return;
-        if(!dropdown.hidden){
-          dropdown.hidden=true;
-          dropdown.classList.remove('is-open');
-          toggle.setAttribute('aria-expanded','false');
-        }
-      }catch(err){}
+      if(!e.target.closest('.js-dropdown')) closeAllDropdowns();
     });
     document.addEventListener('keydown', (e)=>{
-      if(e.key==='Escape' && !dropdown.hidden){
-        dropdown.hidden=true;
-        dropdown.classList.remove('is-open');
-        toggle.setAttribute('aria-expanded','false');
-        toggle.focus();
-      }
+      if(e.key==='Escape') closeAllDropdowns();
     });
-    // also close lang when palette opens — handled in palette toggle via sync
+    window.addEventListener('resize', ()=>{
+      document.querySelectorAll('.js-dropdown.is-open').forEach(positionFlipPanel);
+    });
+    // A flipped panel is anchored to the toggle, so close it before the tree
+    // scrolls it out of position. The panel's own scrollbar does not bubble here.
+    document.querySelectorAll('.sidebar__scroll').forEach(sc=>{
+      sc.addEventListener('scroll', ()=>{
+        if(sc.querySelector('.js-dropdown.is-open [data-dropdown-flip]')) closeAllDropdowns();
+      }, {passive:true});
+    });
+  }
+
+  let _paletteBound = false;
+  function initPalette(){
+    let saved = null;
+    try{ saved = localStorage.getItem(LS_PALETTE); }catch(e){}
+    const def = html.getAttribute('data-palette') || 'default';
+    const cur = saved || def;
+    syncCustomSwatch(savedAccent());
+    applyPalette(cur);
+    if(_paletteBound) return;
+    if(!document.querySelector('.palette__option')) return;
+    _paletteBound = true;
+    document.querySelectorAll('.palette__option').forEach(btn=>{
+      if(btn.classList.contains('palette__option--custom')) return;
+      btn.addEventListener('click', ()=>{
+        const p = btn.getAttribute('data-palette');
+        if(!p) return;
+        applyPalette(p);
+        closeDropdown(btn.closest('.js-dropdown'));
+      });
+    });
+    document.querySelectorAll('.js-accent-input').forEach(inp=>{
+      if(inp.dataset.bound) return;
+      inp.dataset.bound = '1';
+      // Opening the picker is itself an intent to use the custom palette;
+      // keep the last saved colour if the visitor cancels the dialog.
+      inp.addEventListener('click', ()=>{
+        if(html.getAttribute('data-palette') !== 'custom') applyPalette('custom');
+      });
+      // Live preview while the native color picker is open, then persist.
+      inp.addEventListener('input', ()=>{
+        applyCustomAccent(inp.value, true);
+        applyPalette('custom');
+      });
+      inp.addEventListener('change', ()=>{
+        applyPalette('custom');
+        closeDropdown(inp.closest('.js-dropdown'));
+      });
+    });
+  }
+
+  // ── Layout switch — side / top (config default + local preference) ──
+  function syncLayoutButtons(layout){
+    document.querySelectorAll('[data-layout-choice]').forEach(btn=>{
+      const on = btn.getAttribute('data-layout-choice') === layout;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+  }
+  function applyLayout(layout, persist){
+    const next = layout === 'top' ? 'top' : 'side';
+    html.setAttribute('data-layout', next);
+    if(persist){ try{ localStorage.setItem(LS_LAYOUT, next); }catch(e){} }
+    syncLayoutButtons(next);
+    closeAllDropdowns();
+    const sb=document.getElementById('sidebar');
+    if(sb) sb.classList.add('is-collapsed');
+    const btn=document.getElementById('drawerBtn');
+    if(btn) btn.setAttribute('aria-expanded','false');
+    document.body.style.overflow='';
+    const backdrop=document.getElementById('drawerBackdrop');
+    if(backdrop){ backdrop.hidden=true; backdrop.classList.remove('is-visible'); }
+  }
+  let _layoutBound = false;
+  function initLayout(){
+    let saved=null;
+    try{ saved=localStorage.getItem(LS_LAYOUT); }catch(e){}
+    const current = html.getAttribute('data-layout') === 'top' ? 'top' : 'side';
+    const initial = (saved==='top'||saved==='side') ? saved : current;
+    applyLayout(initial, false);
+    if(_layoutBound) return;
+    _layoutBound = true;
+    document.querySelectorAll('[data-layout-choice]').forEach(btn=>{
+      btn.addEventListener('click', ()=>applyLayout(btn.getAttribute('data-layout-choice'), true));
+    });
+  }
+
+  // ── Font switch — [extra.style].fonts ──
+  // Config uses an array of { id, name, family, code_family }; normalize to a
+  // map so lookups by id work and older object-shaped configs keep working.
+  function fontMap(){
+    const raw = window.ELYSIA_FONTS || {};
+    if(!Array.isArray(raw)) return raw;
+    const map = {};
+    raw.forEach(f => { if(f && f.id) map[f.id] = f; });
+    return map;
+  }
+  function applyFont(id, persist){
+    const fonts = fontMap();
+    const f = fonts[id];
+    if(!f) return;
+    if(f.family) html.style.setProperty('--font-body', Array.isArray(f.family) ? f.family.join(', ') : f.family);
+    if(f.code_family) html.style.setProperty('--font-code', Array.isArray(f.code_family) ? f.code_family.join(', ') : f.code_family);
+    if(persist){ try{ localStorage.setItem(LS_FONT, id); }catch(e){} }
+    document.querySelectorAll('.js-font-select').forEach(sel=>{ if(sel.value!==id) sel.value=id; });
+  }
+  function initFont(){
+    const fonts = fontMap();
+    if(!Object.keys(fonts).length) return;
+    let saved=null;
+    try{ saved=localStorage.getItem(LS_FONT); }catch(e){}
+    const initial = (saved && fonts[saved]) ? saved : (window.ELYSIA_DEFAULT_FONT || '');
+    if(initial && fonts[initial]) applyFont(initial, false);
+    document.querySelectorAll('.js-font-select').forEach(sel=>{
+      if(initial && fonts[initial]) sel.value=initial;
+      if(sel.dataset.bound) return;
+      sel.dataset.bound='1';
+      sel.addEventListener('change', ()=>applyFont(sel.value, true));
+    });
+  }
+
+  // ── Sidebar nav groups ──
+  function initNavGroups(){
+    document.querySelectorAll('[data-nav-group]').forEach(group=>{
+      if(group.dataset.bound) return;
+      group.dataset.bound='1';
+      const sub=group.querySelector('.side-nav__sub');
+      const toggles=group.querySelectorAll('.js-nav-group-toggle');
+      if(!sub) return;
+      toggles.forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          e.preventDefault();
+          e.stopPropagation();
+          const open = !group.classList.contains('is-open');
+          group.classList.toggle('is-open', open);
+          sub.hidden = !open;
+          toggles.forEach(t=>t.setAttribute('aria-expanded', String(open)));
+        });
+      });
+    });
   }
 
   // ── Year progress ──
@@ -313,7 +444,7 @@
     const sb=document.getElementById('sidebar');
     const backdrop=document.getElementById('drawerBackdrop');
     if(!btn||!sb) return;
-    const mq=window.matchMedia('(max-width: 768px)');
+    const mq=window.matchMedia('(max-width: 960px)');
     function syncBackdrop(){
       if(!backdrop) return;
       if(!mq.matches || sb.classList.contains('is-collapsed')){
@@ -1004,11 +1135,14 @@
   document.addEventListener('DOMContentLoaded', ()=>{
     initTheme();
     initPalette();
-    initLang();
+    initDropdowns();
+    initLayout();
+    initFont();
     initYearProgress();
     initExpiry();
     initToTop();
     initDrawer();
+    initNavGroups();
     initCodeBlocks();
     initTabs();
     initEncryption();
@@ -1024,6 +1158,8 @@
   // Also run some immediately for no-FOUC
   initTheme();
   initPalette();
+  initLayout();
+  initFont();
   // 额外兜底：构建后时间流逝导致的过期文案刷新
   window.addEventListener('load', function(){ try{ initExpiry(); }catch(e){} });
 })();

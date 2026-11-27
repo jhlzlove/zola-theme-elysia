@@ -83,36 +83,59 @@ police = ""
 moe = ""
 ```
 
+- `layout`: default navigation layout. `side` renders the left sidebar inside a 1440px reading container (the sidebar belongs to the content container rather than the viewport); `top` renders the sticky top bar with a 1200px container. Visitors can switch temporarily from the Settings panel; the choice is stored locally.
 - `footer.text` supports Markdown and raw HTML; empty text hides the footer line.
 - `footer.icp` / `footer.police` / `footer.moe` are ICP, public security, and Moe ICP numbers. Empty values are not rendered. For Moe ICP, just fill in the number (e.g. `2026xxxx`); the theme renders "萌 ICP 备案 X 号" with a lookup link automatically.
 
 ## Navigation and translations
 
-Menu labels support `name` / `name_key` dual mode (orthogonal to the `[extra.features].i18n` switch; both work either way):
+Navigation lives in `[[extra.nav]]`. Top-level items may nest `children`; an item without `url` acts as a group only (a dropdown in the top bar, a collapsible group in the sidebar and mobile drawer). Menu labels support `name` / `name_key` dual mode (orthogonal to the `[extra.features].i18n` switch; both work either way):
 
 ```toml
 # Mode 1: plain label, zero translations maintenance
-[[extra.menus]]
+[[extra.nav]]
 name = "Blog"
 url = "/"
 icon = "✍️"
 
 # Mode 2: translated via translations (recommended for multilingual sites)
-[[extra.menus]]
+[[extra.nav]]
 name_key = "menu_wiki"
 url = "/wiki/"
 icon = "📚"
+children_from = "wiki"   # children generated from content/wiki
+
+# Group only: no url, just children
+[[extra.nav]]
+name_key = "menu_more"
+icon = "⋯"
+children = [
+  { name_key = "menu_heatmap", url = "/heatmap/", icon = "🔥" },
+  { name_key = "menu_resume", url = "/resume/", icon = "📄" },
+]
 
 [translations]
 menu_wiki = "Wiki"
+menu_more = "More"
+menu_heatmap = "Heatmap"
+menu_resume = "Resume"
 
 [languages.zh.translations]
 menu_wiki = "Wiki"
+menu_more = "更多"
+menu_heatmap = "热力图"
+menu_resume = "简历"
 ```
 
 - `name` only: rendered as-is; `name_key` only: rendered via `trans(key=item.name_key, lang=cur_lang)` and must exist in `[translations]` and every `[languages.<code>.translations]`; when both are set, `name` wins.
-- `url` stays language-agnostic (e.g., `/wiki/`); the template prefixes it by `cur_lang`.
-- The language switcher (globe icon) renders only when `[extra.features].i18n = true` (default) **and** `config.languages` is configured, built dynamically from `default_language + config.languages`; `i18n = false` hides it entirely. Single-language users can set `i18n = false`, use `name` everywhere, and drop `[languages.zh]` plus `*.zh.md`.
+- `url` stays language-agnostic (e.g., `/wiki/`); the template prefixes it by `cur_lang`. `http(s)`, `mailto:`, `tel:` and `#` links pass through untouched.
+- `children` supports one nested level, with the same `name` / `name_key` / `url` / `icon` fields. A parent is highlighted and expanded automatically when a child matches the current page.
+- `children_from = "wiki"`: the group's children are **generated from the top-level projects under `content/wiki/`**, so adding a wiki project needs no menu or translation edit. Rules:
+  - order follows each project's `_index.md` `weight` (unweighted projects sink below);
+  - only projects that have an `_index.<lang>.md` are listed, so the English menu naturally shows translated projects only;
+  - a project can opt out with `[extra] nav = false` in its `_index.md`; `nav_title` overrides the label and `nav_icon` adds an icon;
+  - when both `children` and `children_from` are set, `children_from` wins.
+- Layout, palette, font and language live in the Settings panel (sliders icon). The language switcher renders only when `[extra.features].i18n = true` (default) **and** `config.languages` is configured. Single-language users can set `i18n = false`, use `name` everywhere, and drop `[languages.zh]` plus `*.zh.md`.
 
 ## Social links
 
@@ -140,16 +163,27 @@ head = [
 ]
 
 [extra.style]
-default_palette = "default" # default | lime | orange | violet
+# Default navigation layout: "side" (sidebar) or "top" (sticky top bar)
+layout = "side"
+default_palette = "default" # default | lime | orange | violet | custom
+default_font = "wenkai"
 font_base_size = "16px"
 font_body_size = "16px"
 font_code_size = "14px"
-font_body_family = ["Inter", "system-ui", "sans-serif"]
+font_body_family = ["LXGW WenKai Screen", "Inter", "system-ui", "sans-serif"]
 font_code_family = ["JetBrains Mono", "ui-monospace", "monospace"]
+fonts = [
+  { id = "wenkai", name = "WenKai", family = ["LXGW WenKai Screen", "Inter", "system-ui", "sans-serif"], code_family = ["JetBrains Mono", "ui-monospace", "monospace"] },
+  { id = "sans", name = "Sans", family = ["Inter", "system-ui", "PingFang SC", "Microsoft YaHei", "sans-serif"] },
+  { id = "serif", name = "Serif", family = ["Noto Serif SC", "Songti SC", "SimSun", "Georgia", "serif"] },
+]
 ```
 
 - `inject.head` loads web fonts or custom CSS.
+- `layout` is the default navigation layout, `side` (sidebar) or `top` (top bar). Visitors can override it from the settings panel, so the config only decides the first paint; both layouts are always rendered and `html[data-layout]` picks which one is visible.
 - `default_palette` is the first-paint default; toggles persist to `localStorage`.
+- `default_font` is the first-paint font and maps to `fonts[].id`; the choice persists to `localStorage`. Leave it empty to use `font_body_family` / `font_code_family` directly.
+- `fonts` powers the font picker: `name` is the label, `family` the body stack, `code_family` optional. Configure it to show the Font dropdown in Settings.
 - Font arrays become CSS stacks; `font_base_size` is the site-wide base size (all UI text except body/code/resume scales with it), `font_body_size` drives article body text on all screens, `font_code_size` drives code blocks. The resume page uses a fixed print layout and follows none of these. Giscus/Artalk comments render in external iframes and ignore `font_base_size` (Waline follows it).
 
 Palettes:
@@ -160,6 +194,9 @@ Palettes:
 | `lime` | `#5a7f2a` | `#8ab64a` |
 | `orange` | `#ea580c` | `#fb923c` |
 | `violet` | `#7c3aed` | `#a78bfa` |
+| `custom` | visitor-selected (default `#0ea5e9`) | same |
+
+`custom` appears as a rainbow swatch in the Settings panel: clicking it opens the system colour picker with live preview, and the choice persists to `localStorage`. The inline first-paint script applies it before the stylesheet to avoid a flash, and selecting a preset removes the custom overrides.
 
 ## Feature switches
 
@@ -193,7 +230,7 @@ lightbox_enable = true
 [extra.search]
 enable = true              # master switch; false disables the search box and page
 provider = "pagefind"      # pagefind (default, local index) | algolia | none
-hits_per_page = 8          # sidebar dropdown result count
+hits_per_page = 8          # search overlay and sidebar dropdown result count
 placeholder = "search_placeholder"   # translation key for the input placeholder
 pagefind_path = "pagefind/"         # Pagefind bundle output dir (relative to site root)
 
@@ -204,12 +241,12 @@ index_name = "YOUR_INDEX"
 show_powered_by = true
 ```
 
-- `pagefind`: no API key needed; run `pagefind_extended --site public` after each build to generate the index (download the matching `pagefind_extended` package from [Pagefind Releases](https://github.com/Pagefind/pagefind/releases); CI downloads it automatically). `pagefind_path` controls the bundle output dir. The search page embeds Pagefind's own UI; the sidebar uses a theme-styled dropdown.
+- `pagefind`: no API key needed; run `pagefind_extended --site public` after each build to generate the index (download the matching `pagefind_extended` package from [Pagefind Releases](https://github.com/Pagefind/pagefind/releases); CI downloads it automatically). `pagefind_path` controls the bundle output dir. The search page embeds Pagefind's own UI; the header button, `/` or `Ctrl/⌘ K` opens the theme search overlay, and the sidebar uses a theme-styled dropdown.
 > [!warning]
 > Sites with Chinese content must use `pagefind_extended` instead of the regular `pagefind` binary: the regular build has no Chinese segmentation and Chinese queries will largely return nothing.
 - `algolia`: uses `[extra.search.algolia]` (`app_id + api_key + index_name` required, search-only key), plus pushing content to the index (manual or crawler on `sitemap.xml`).
 - `placeholder` is a key in `[translations]` (e.g. the default `search_placeholder`), rendered in the current language; a custom key must be defined in every language's translations (same rule as menu `name_key`), otherwise the build fails.
-- `search/_index.md` is the standalone search page; `/` focuses the sidebar input, `?q=` deep-links the search page.
+- `search/_index.md` is the standalone search page; `/` or `Ctrl/⌘ K` opens the search overlay, and `?q=` deep-links the search page.
 - Indexing is allowlist-based: only blog posts and wiki leaf articles are indexed; list pages (home/sections/categories/tags/archive/friends/resume/search/404) and encrypted bodies are excluded automatically. New templates must add a `data-pagefind-body` marker to searchable regions, or the page will be silently skipped.
 - Heading-level jumps are supported: the main result links straight to the best-matching section `#` anchor (with that section's excerpt).
 

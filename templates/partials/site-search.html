@@ -1,0 +1,25 @@
+{# ############################################################################
+   # Shared: search trigger (sidebar footer, beside the social links)
+   # The search field itself lives in the global overlay
+   # (partials/search-overlay.html) - this partial is only the icon button plus
+   # the provider settings that search-core.js reads from #searchRoot.
+   # Context: cur_lang, search_* globals from base <head>
+   ############################################################################ #}
+{% if search_use_algolia or search_use_pagefind %}
+{# #searchRoot stays the provider-config carrier for pagefind-search.js /
+   search.js, even though it now wraps a button instead of an input. #}
+<div class="search-trigger" id="searchRoot"
+  data-provider="{{ search_provider }}"
+  data-hits-per-page="{{ search_hits }}"
+  data-placeholder="{{ search_ph | safe }}"
+  data-bundle="{{ pf_js | safe }}"
+  data-site-root="{{ get_url(path="/", trailing_slash=true) | safe }}"
+  {% if search_use_algolia %}data-app-id="{{ config.extra.search.algolia.app_id | safe }}"
+  data-api-key="{{ config.extra.search.algolia.api_key | safe }}"
+  data-index-name="{{ config.extra.search.algolia.index_name | safe }}"
+  data-powered="{{ search_powered }}"{% endif %}>
+  <button class="icon-btn js-search-open" type="button" aria-haspopup="dialog" aria-controls="searchOverlay" aria-label="{{ trans(key="search", lang=cur_lang) }}" title="{{ trans(key="search", lang=cur_lang) }}">
+    {{ <icon name="search"/> }}
+  </button>
+</div>
+{% endif %}

@@ -1,0 +1,14 @@
+{# ############################################################################
+   # Head: document metadata — description, canonical, feed, injected <link>s
+   # Context: page / section / config / current_url.
+   ############################################################################ #}
+<meta name="description" content="{% if page and page.description %}{{ page.description }}{% elif section and section.description %}{{ section.description }}{% else %}{{ config.description }}{% endif %}">
+<link rel="canonical" href="{{ current_url | default(value=config.base_url) | safe }}">
+{% if config.generate_feeds %}<link rel="alternate" type="application/atom+xml" title="{{ config.title }}" href="{{ get_url(path=config.feed_filenames[0]) | safe }}">{% endif %}
+
+{# [extra.inject].head — arbitrary <link rel="stylesheet"> entries #}
+{% if config.extra.inject and config.extra.inject.head %}
+  {% for item in config.extra.inject.head %}
+    {% if item.rel and item.href %}<link rel="{{ item.rel }}" href="{{ item.href | safe }}"{% if item.crossorigin %} crossorigin="{{ item.crossorigin }}"{% endif %}>{% endif %}
+  {% endfor %}
+{% endif %}

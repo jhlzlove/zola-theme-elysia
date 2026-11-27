@@ -1,119 +1,144 @@
+{# ############################################################################
+   # Elysia — base layout
+   # Only the document skeleton lives here. Everything reusable is a partial
+   # under templates/partials/, and templates/components.html holds the Tera
+   # components (Zola 0.23 / Tera2 — macros are no longer supported).
+   #
+   # Blocks a child template may override:
+   #   title, head, sidebar, content, toc, toc_float, scripts
+   ############################################################################ #}
+
+{# ── Globals needed before the first partial renders ── #}
+{# Layout: "side" (default) or "top". Configured via [extra.style].layout;
+   visitors can still switch at runtime (localStorage), which is why both
+   navigation layouts are always rendered and html[data-layout] picks one. #}
+{%- set_global site_layout = "side" -%}
+{%- if config.extra.style is defined and config.extra.style.layout is defined and config.extra.style.layout == "top" -%}
+  {%- set_global site_layout = "top" -%}
+{%- endif -%}
+{# Lightbox: [extra.features].lightbox_enable (default true) #}
+{%- set_global lightbox_on = true -%}
+{%- if config.extra.features is defined and config.extra.features.lightbox_enable is defined -%}
+  {%- set_global lightbox_on = config.extra.features.lightbox_enable -%}
+{%- endif -%}
+{# ── Current language ──
+   Must be resolved before <head>: child templates use it in `block title` and
+   `block head`. Precedence mirrors Zola's own, with the URL prefix winning last:
+   1. template `lang`  2. page.lang / section.lang  3. a configured language
+   prefix in the URL. zh (/blog/) and en (/en/blog/) therefore always agree with
+   the link the visitor actually clicked. #}
+{%- set_global cur_lang = lang | default(value=config.default_language) -%}
+{%- if page is defined and page.lang is defined and page.lang -%}
+  {%- set_global cur_lang = page.lang -%}
+{%- endif -%}
+{%- if section is defined and section.lang is defined and section.lang -%}
+  {%- set_global cur_lang = section.lang -%}
+{%- endif -%}
+{%- if current_path is defined -%}
+  {%- set _parts = current_path | split(pat="/") -%}
+  {%- set _first = _parts[1] | default(value="") -%}
+  {%- if _first and config.languages and config.languages[_first] is defined -%}
+    {%- set_global cur_lang = _first -%}
+  {%- endif -%}
+{%- endif -%}
 <!DOCTYPE html>
-<html lang="{{ lang | default(value=config.default_language) }}" data-theme="light" data-palette="{{ config.extra.style.default_palette | default(value="default") }}" data-code-line-numbers="{% if config.extra.features.code_line_numbers is defined %}{{ config.extra.features.code_line_numbers }}{% else %}true{% endif %}">
+<html lang="{{ lang | default(value=config.default_language) }}" data-theme="light" data-layout="{{ site_layout }}" data-palette="{% if config.extra.style is defined %}{{ config.extra.style.default_palette | default(value="default") }}{% else %}default{% endif %}" data-code-line-numbers="{% if config.extra.features.code_line_numbers is defined %}{{ config.extra.features.code_line_numbers }}{% else %}true{% endif %}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>{% block title %}{% if page and page.title %}{{ page.title }} — {% elif section and section.title %}{{ section.title }} — {% endif %}{{ config.title }}{% endblock title %}</title>
-  <meta name="description" content="{% if page and page.description %}{{ page.description }}{% elif section and section.description %}{{ section.description }}{% else %}{{ config.description }}{% endif %}">
-  <link rel="canonical" href="{{ current_url | default(value=config.base_url) | safe }}">
-  {% if config.generate_feeds %}<link rel="alternate" type="application/atom+xml" title="{{ config.title }}" href="{{ get_url(path=config.feed_filenames[0]) | safe }}">{% endif %}
+  {% include "partials/head-theme-boot.html" %}
+  {% include "partials/head-meta.html" %}
+  {% include "partials/head-style.html" %}
 
-  {# Fonts — use jsdelivr as robust fallback for lxgw, add crossorigin for CORS fonts #}
-  {% if config.extra.inject and config.extra.inject.head %}
-    {% for item in config.extra.inject.head %}
-      {% if item.rel and item.href %}<link rel="{{ item.rel }}" href="{{ item.href | safe }}"{% if item.crossorigin %} crossorigin="{{ item.crossorigin }}"{% endif %}>{% endif %}
-    {% endfor %}
-  {% endif %}
-
-  <link rel="stylesheet" href="{{ get_url(path="css/style.css") | safe }}?v=20261103">
-  {# 代码高亮：双主题（zola.toml light_theme/dark_theme）生成 giallo-light/dark.css，按 data-theme 启用其一 #}
-  <link id="giallo-light" rel="stylesheet" href="{{ get_url(path="giallo-light.css") | safe }}?v=20260924">
-  <link id="giallo-dark" rel="stylesheet" href="{{ get_url(path="giallo-dark.css") | safe }}?v=20260924">
-  <script>try{var _t=localStorage.getItem('elysia-theme');if(_t!=='dark'&&_t!=='light')_t='light';document.getElementById(_t==='dark'?'giallo-light':'giallo-dark').disabled=true;}catch(_e){try{document.getElementById('giallo-dark').disabled=true;}catch(_e2){}}</script>
-  {% if config.extra.features and config.extra.features.katex_enable %}
-  <link rel="stylesheet" href="{{ config.extra.features.katex_css_url | default(value="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css") | safe }}" crossorigin="anonymous">
-  {% endif %}
-  {# Lightbox — [extra.features].lightbox_enable（默认 true），正文图片点击放大（PhotoSwipe 5.4.4 CDN） #}
-  {% set_global lightbox_on = true %}
-  {% if config.extra.features is defined and config.extra.features.lightbox_enable is defined %}{% set_global lightbox_on = config.extra.features.lightbox_enable %}{% endif %}
-  {% if lightbox_on %}
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css">
-  {% endif %}
-  <style>
-    :root{
-      {% if config.extra.style %}
-        {% if config.extra.style.font_body_family %}--font-body:{{ config.extra.style.font_body_family | join(sep=", ") | safe }};{% endif %}
-        {% if config.extra.style.font_code_family %}--font-code:{{ config.extra.style.font_code_family | join(sep=", ") | safe }};{% endif %}
-        {% if config.extra.style.font_base_size %}--font-size-base:{{ config.extra.style.font_base_size }};{% endif %}
-        {% if config.extra.style.font_body_size %}--font-size-body:{{ config.extra.style.font_body_size }};{% endif %}
-        {% if config.extra.style.font_code_size %}--font-size-code:{{ config.extra.style.font_code_size }};{% endif %}
-      {% endif %}
-    }
-  </style>
-  {# i18n — [extra.features].i18n 总开关（默认 true），仅控制多语言 UI 的显示/隐藏（如侧栏语言切换器）。
-     缺字段按 true 处理以向后兼容；文案解析仍经 trans(..., lang=default_language) 退化，不受开关影响。 #}
-  {% set_global i18n_enabled = true %}
-  {% if config.extra.features is defined and config.extra.features.i18n is defined %}{% set_global i18n_enabled = config.extra.features.i18n %}{% endif %}
-  {# Search — 总开关 [extra.search].enable，provider: "pagefind"（默认）| "algolia" | "none"，search.html 共用。
-     本 Tera 版本缺 key 直接访问会报错，故全部经 is defined 收敛为全局变量。
-     placeholder 为翻译 key，经 trans 按当前语言解析。 #}
-  {% set_global search_enabled = true %}
-  {% if config.extra.search is defined and config.extra.search.enable is defined %}{% set_global search_enabled = config.extra.search.enable %}{% endif %}
-  {% set_global search_provider = "pagefind" %}
-  {% if config.extra.search is defined and config.extra.search.provider is defined and config.extra.search.provider != "" %}{% set_global search_provider = config.extra.search.provider %}{% endif %}
-  {% set_global search_hits = 8 %}
-  {% set_global search_hits_page = 12 %}
-  {% if config.extra.search is defined and config.extra.search.hits_per_page is defined %}{% set_global search_hits = config.extra.search.hits_per_page %}{% set_global search_hits_page = config.extra.search.hits_per_page %}{% endif %}
-  {% set_global search_ph_key = "search_placeholder" %}
-  {% if config.extra.search is defined and config.extra.search.placeholder is defined and config.extra.search.placeholder != "" %}{% set_global search_ph_key = config.extra.search.placeholder %}{% endif %}
-  {% set_global search_ph = trans(key=search_ph_key, lang=lang | default(value=config.default_language)) %}
-  {# Pagefind bundle 目录（`pagefind_extended --site public` 输出位置，[extra.search].pagefind_path；经 get_url 拼接 base_url 子路径） #}
-  {% set_global pf_dir = "pagefind/" %}
-  {% if config.extra.search is defined and config.extra.search.pagefind_path is defined and config.extra.search.pagefind_path != "" %}{% set_global pf_dir = config.extra.search.pagefind_path %}{% endif %}
-  {% if not pf_dir is ending_with(pat="/") %}{% set_global pf_dir = pf_dir ~ "/" %}{% endif %}
-  {% set_global pf_js = get_url(path=pf_dir ~ "pagefind.js") %}
-  {% set_global pf_dir_url = get_url(path=pf_dir, trailing_slash=true) %}
-  {% set_global pf_ui_js = get_url(path=pf_dir ~ "pagefind-ui.js") %}
-  {% set_global pf_ui_css = get_url(path=pf_dir ~ "pagefind-ui.css") %}
-  {% set_global search_use_algolia = search_enabled and search_provider == "algolia" and config.extra.search is defined and config.extra.search.algolia is defined and config.extra.search.algolia.app_id is defined and config.extra.search.algolia.app_id != "" and config.extra.search.algolia.api_key is defined and config.extra.search.algolia.api_key != "" and config.extra.search.algolia.index_name is defined and config.extra.search.algolia.index_name != "" %}
-  {% set_global search_use_pagefind = search_enabled and search_provider == "pagefind" %}
-  {% set_global search_powered = false %}
-  {% if search_use_algolia %}
-    {% set_global search_powered = true %}
-    {% if config.extra.search.algolia.show_powered_by is defined %}{% set_global search_powered = config.extra.search.algolia.show_powered_by %}{% endif %}
-  {% endif %}
+  {# ── Config normalisation ──
+     Tera2 raises when a field is missing, so every optional config field is
+     funnelled through `is defined` here and reused as a global by the partials
+     below. i18n covers the language switcher visibility only; text resolution
+     always goes through trans(). #}
+  {%- set_global i18n_enabled = true -%}
+  {%- if config.extra.features is defined and config.extra.features.i18n is defined -%}
+    {%- set_global i18n_enabled = config.extra.features.i18n -%}
+  {%- endif -%}
+  {%- set_global search_enabled = true -%}
+  {%- if config.extra.search is defined and config.extra.search.enable is defined -%}
+    {%- set_global search_enabled = config.extra.search.enable -%}
+  {%- endif -%}
+  {%- set_global search_provider = "pagefind" -%}
+  {%- if config.extra.search is defined and config.extra.search.provider is defined and config.extra.search.provider != "" -%}
+    {%- set_global search_provider = config.extra.search.provider -%}
+  {%- endif -%}
+  {%- set_global search_hits = 8 -%}
+  {%- set_global search_hits_page = 12 -%}
+  {%- if config.extra.search is defined and config.extra.search.hits_per_page is defined -%}
+    {%- set_global search_hits = config.extra.search.hits_per_page -%}
+    {%- set_global search_hits_page = config.extra.search.hits_per_page -%}
+  {%- endif -%}
+  {%- set_global search_ph_key = "search_placeholder" -%}
+  {%- if config.extra.search is defined and config.extra.search.placeholder is defined and config.extra.search.placeholder != "" -%}
+    {%- set_global search_ph_key = config.extra.search.placeholder -%}
+  {%- endif -%}
+  {%- set_global search_ph = trans(key=search_ph_key, lang=lang | default(value=config.default_language)) -%}
+  {# Pagefind bundle directory — `pagefind_extended --site public` output #}
+  {%- set_global pf_dir = "pagefind/" -%}
+  {%- if config.extra.search is defined and config.extra.search.pagefind_path is defined and config.extra.search.pagefind_path != "" -%}
+    {%- set_global pf_dir = config.extra.search.pagefind_path -%}
+  {%- endif -%}
+  {%- if not pf_dir is ending_with(pat="/") -%}{%- set_global pf_dir = pf_dir ~ "/" -%}{%- endif -%}
+  {%- set_global pf_js = get_url(path=pf_dir ~ "pagefind.js") -%}
+  {%- set_global pf_dir_url = get_url(path=pf_dir, trailing_slash=true) -%}
+  {%- set_global pf_ui_js = get_url(path=pf_dir ~ "pagefind-ui.js") -%}
+  {%- set_global pf_ui_css = get_url(path=pf_dir ~ "pagefind-ui.css") -%}
+  {%- set_global search_algolia = config.extra.search is defined and config.extra.search.algolia is defined -%}
+  {%- set_global search_use_algolia = false -%}
+  {%- if search_enabled and search_provider == "algolia" and search_algolia -%}
+    {%- if config.extra.search.algolia.app_id is defined and config.extra.search.algolia.app_id != "" -%}
+      {%- if config.extra.search.algolia.api_key is defined and config.extra.search.algolia.api_key != "" -%}
+        {%- if config.extra.search.algolia.index_name is defined and config.extra.search.algolia.index_name != "" -%}
+          {%- set_global search_use_algolia = true -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- set_global search_use_pagefind = search_enabled and search_provider == "pagefind" -%}
+  {%- set_global search_powered = false -%}
+  {%- if search_use_algolia -%}
+    {%- set_global search_powered = true -%}
+    {%- if config.extra.search.algolia.show_powered_by is defined -%}
+      {%- set_global search_powered = config.extra.search.algolia.show_powered_by -%}
+    {%- endif -%}
+  {%- endif -%}
   {% if search_use_pagefind %}
-  <script type="module" src="{{ get_url(path="js/pagefind-search.js") | safe }}"></script>
+  <script type="module" src="{{ get_url(path="js/pagefind-search.js") | safe }}?v=20261127"></script>
   {% endif %}
   {% block head %}{% endblock head %}
 </head>
 <body>
-<div class="shell">
-  {# #########################################################################
-     # Shell: base 只留骨架；侧栏按模板命名空间分发（默认 blog，wiki 覆盖）
-     # - blog/*：{% include "blog/sidebar.html" %}（品牌+菜单+搜索+底部）
-     # - wiki/page.html、wiki/doc.html：覆盖 block sidebar → wiki/sidebar.html（纯目录）
-     ######################################################################### #}
-  {# ── Sidebar ── #}
-  <aside class="sidebar is-collapsed" id="sidebar" aria-label="Sidebar">
-    <button class="drawer-btn" id="drawerBtn" aria-expanded="false" aria-controls="sidebar" aria-label="Toggle menu">
-      {{ <icon name="menu"/> }}
-    </button>
+<a class="skip-link" href="#main">{{ trans(key="skip_to_content", lang=cur_lang) }}</a>
 
+{% include "partials/site-header.html" %}
+{% include "partials/search-overlay.html" %}
+
+<div class="shell">
+  {# ── Sidebar: desktop side layout + mobile drawer in both layouts ── #}
+  <aside class="sidebar is-collapsed" id="sidebar" aria-label="{{ trans(key="sidebar_label", lang=cur_lang) }}">
     <div class="sidebar__panel" id="sidebarPanel">
-      {# # Shared: cur_lang 判定（品牌/菜单/社交按语言 + base_url 生成） #}
-      {% set_global cur_lang = lang | default(value=config.default_language) %}
-      {% if current_path is defined %}
-        {% set _parts = current_path | split(pat="/") %}
-        {% set _first = _parts[1] | default(value="") %}
-        {% if _first and config.languages and config.languages[_first] is defined %}
-          {% set_global cur_lang = _first %}
-        {% endif %}
-      {% endif %}
-      {% if page is defined and page.lang is defined and page.lang %}{% set_global cur_lang = page.lang %}{% endif %}
-      {% if section is defined and section.lang is defined and section.lang %}{% set_global cur_lang = section.lang %}{% endif %}
-      {% if current_path is defined %}
-        {% set _parts2 = current_path | split(pat="/") %}
-        {% set _first2 = _parts2[1] | default(value="") %}
-        {% if _first2 and config.languages and config.languages[_first2] is defined %}
-          {% set_global cur_lang = _first2 %}
-        {% endif %}
-      {% endif %}
-      {# # Shared: 侧栏分发点（默认 blog；wiki 模板覆盖此 block） #}
-      {% block sidebar %}
-      {% include "blog/sidebar.html" %}
-      {% endblock sidebar %}
+      {# Scrollable navigation/search/tree area; the footer below stays pinned. #}
+      <div class="sidebar__scroll">
+        {# Head: brand + search + the current page's own sidebar header (the wiki
+           project switcher). It becomes sticky only where the sidebar holds a
+           long tree — see `.sidebar__scroll:has(.wiki-side-nav) .sidebar__head`
+           in style.css — so other pages keep the old scrolling behaviour. #}
+        <div class="sidebar__head">
+          {% set brand_class = "brand" %}
+          {% include "partials/site-brand.html" %}
+          {% block sidebar_top %}{% endblock sidebar_top %}
+        </div>
+        {% include "partials/sidebar-nav.html" %}
+        {% block sidebar %}{% endblock sidebar %}
+      </div>
+      {% include "partials/sidebar-footer.html" %}
     </div>
   </aside>
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
@@ -122,79 +147,27 @@
   <main class="main" id="main">
     <div class="main__inner">
       {% block content %}{% endblock content %}
-      {% if config.extra.footer is defined %}
-      {% set footer = config.extra.footer %}
-      {% set has_text = footer.text is defined and footer.text != "" %}
-      {% set has_icp = footer.icp is defined and footer.icp != "" %}
-      {% set has_police = footer.police is defined and footer.police != "" %}
-      {% set has_moe = footer.moe is defined and footer.moe != "" %}
-      {% if has_text %}
-      <footer class="site-footer">
-        <div class="site-footer__copyright">{{ footer.text | markdown | safe }}</div>
-      </footer>
-      {% endif %}
-      {% if has_icp or has_police or has_moe %}
-      <div class="site-footer__filings" aria-label="网站备案信息">
-        {% if has_icp %}
-        <a class="site-footer__filing" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">
-          {{ <icon name="shield-check"/> }}
-          <span>{{ footer.icp }}</span>
-        </a>
-        {% endif %}
-        {% if has_police %}
-        <a class="site-footer__filing" href="https://beian.mps.gov.cn/" target="_blank" rel="noopener">
-          {{ <icon name="shield-text"/> }}
-          <span>{{ footer.police }}</span>
-        </a>
-        {% endif %}
-        {% if has_moe %}
-        <a class="site-footer__filing" href="https://icp.gov.moe/?keyword={{ footer.moe | urlencode | safe }}" target="_blank" rel="noopener">
-          {{ <icon name="moe"/> }}
-          <span>萌 ICP 备案 {{ footer.moe }} 号</span>
-        </a>
-        {% endif %}
-      </div>
-      {% endif %}
-      {% endif %}
+      {% include "partials/site-footer.html" %}
     </div>
   </main>
   {% block toc %}{% endblock toc %}
 </div>
 
-{# Scroll to top — visible on any scroll #}
-<button class="to-top" id="toTop" aria-label="Back to top">
+<button class="to-top" id="toTop" aria-label="{{ trans(key="back_to_top", lang=cur_lang) }}">
   {{ <icon name="chevron-up"/> }}
 </button>
 
-{# Floating article TOC — 面板内容由各文章模板经 block toc_float 直出，wiki 左侧目录不受影响 #}
-<button class="toc-float-btn" id="tocFloatBtn" aria-label="文章目录" aria-expanded="false" aria-controls="tocFloatPanel" hidden>
+{# Floating article TOC — panel content is emitted by each page template via
+   block toc_float; the wiki left tree is unaffected. #}
+<button class="toc-float-btn" id="tocFloatBtn" aria-label="{{ trans(key="toc_float_label", lang=cur_lang) }}" aria-expanded="false" aria-controls="tocFloatPanel" hidden>
   {{ <icon name="toc" width="18" height="18"/> }}
 </button>
-<div class="toc-float-panel" id="tocFloatPanel" hidden role="dialog" aria-label="文章目录">
-  <div class="toc-float-panel__title">{{ trans(key="toc_title", lang=lang | default(value=config.default_language)) }}</div>
-  <nav class="toc toc--float" id="tocFloatNav" aria-label="Table of contents">{% block toc_float %}{% endblock toc_float %}</nav>
+<div class="toc-float-panel" id="tocFloatPanel" hidden role="dialog" aria-label="{{ trans(key="toc_float_label", lang=cur_lang) }}">
+  <div class="toc-float-panel__title">{{ trans(key="toc_title", lang=cur_lang) }}</div>
+  <nav class="toc toc--float" id="tocFloatNav" aria-label="{{ trans(key="toc_title", lang=cur_lang) }}">{% block toc_float %}{% endblock toc_float %}</nav>
 </div>
 
-<script>window.ELYSIA_ICONS_URL="{{ get_url(path="icons.svg") | safe }}?v=20261008";</script>
-<script src="{{ get_url(path="js/site-decrypt.js") | safe }}?v=20260907" defer></script>
-  <script src="{{ get_url(path="js/main.js") | safe }}?v=20260928-4" defer></script>
-<script src="{{ get_url(path="js/friends.js") | safe }}?v=20261019" defer></script>
-<script src="{{ get_url(path="js/gallery.js") | safe }}?v=20261016" defer></script>
-{% if lightbox_on %}
-<script type="module" src="{{ get_url(path="js/lightbox.js") | safe }}?v=20261018"></script>
-{% endif %}
-{% if search_use_algolia %}
-<script src="https://cdn.jsdelivr.net/npm/algoliasearch@4/dist/algoliasearch-lite.umd.js" defer></script>
-<script src="{{ get_url(path="js/search.js") | safe }}" defer></script>
-{% endif %}
-{% if config.extra.features and config.extra.features.katex_enable %}
-<script defer src="{{ config.extra.features.katex_js_url | default(value="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js") | safe }}" crossorigin="anonymous"></script>
-<script defer src="{{ config.extra.features.katex_auto_render_url | default(value="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js") | safe }}" crossorigin="anonymous" onload="try{renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}"></script>
-{% endif %}
-{% if config.extra.api is defined and config.extra.api.sitemap is defined and config.extra.api.sitemap.enable and config.extra.api.sitemap.api is defined and config.extra.api.sitemap.api != "" %}
-<script>window.SITEMAP_API="{{ config.extra.api.sitemap.api | safe }}";</script>
-<script src="{{ get_url(path="js/sitemap.js") | safe }}?v=20261012" defer></script>
-{% endif %}
+{% include "partials/site-scripts.html" %}
 {% block scripts %}{% endblock scripts %}
 </body>
 </html>

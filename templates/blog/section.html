@@ -26,7 +26,7 @@
         <div class="post-card__tags">
 
         </div>
-        <span class="post-card__time">{{ s.pages | length }} 篇</span>
+        <span class="post-card__time">{{ s.pages | length }}{{ trans(key="posts_count_suffix", lang=cur_lang) }}</span>
       </div>
     </article>
   {% endfor %}
@@ -38,8 +38,8 @@
   <article class="post-card">
     {% if page.extra.sticky or page.extra.encrypted %}
     <div class="post-card__top">
-      {% if page.extra.sticky %}<span class="post-card__pin">置顶</span>{% endif %}
-      {% if page.extra.encrypted %}<span class="post-card__lock">🔒 加密</span>{% endif %}
+      {% if page.extra.sticky %}<span class="post-card__pin">{{ trans(key="article_pinned", lang=cur_lang) }}</span>{% endif %}
+      {% if page.extra.encrypted %}<span class="post-card__lock">🔒 {{ trans(key="article_encrypted", lang=cur_lang) }}</span>{% endif %}
     </div>
     {% endif %}
     <h2 class="post-card__title"><a href="{{ page.permalink | safe }}">{{ page.title }}</a></h2>
@@ -57,8 +57,8 @@
         {% if page.taxonomies.categories %}{% for cat in page.taxonomies.categories %}<span class="tag tag--category">{{ cat }}</span>{% endfor %}{% endif %}
       </div>
       <time class="post-card__time" datetime="{{ page.date | date(format="%Y-%m-%d") }}">
-        {{ page.date | date(format="%Y年%m月%d日") }}
-        {% if config.extra.features.show_reading_time and page.reading_time %}· {{ page.reading_time }} min{% endif %}
+        {{ page.date | date(format=trans(key="date_format", lang=cur_lang)) }}
+        {% if config.extra.features.show_reading_time and page.reading_time %}· {{ page.reading_time }}{{ trans(key="reading_time_minutes", lang=cur_lang) }}{% endif %}
       </time>
     </div>
   </article>
@@ -67,11 +67,11 @@
 
 {% if paginator and paginator.number_pagers > 1 %}
   <div class="pagination" id="pagination" data-next="{{ paginator.next | default(value="") | safe }}">
-    {% if paginator.previous %}<a href="{{ paginator.previous | safe }}">‹ 上一页</a>{% endif %}
+    {% if paginator.previous %}<a href="{{ paginator.previous | safe }}">{{ trans(key="prev_page", lang=cur_lang) }}</a>{% endif %}
     {% for i in range(start=1, end=paginator.number_pagers+1) %}
       {% if i == paginator.current_index %}<span class="is-active">{{ i }}</span>{% else %}<a href="{{ paginator.base_url | safe }}{% if i != 1 %}page/{{ i }}/{% endif %}">{{ i }}</a>{% endif %}
     {% endfor %}
-    {% if paginator.next %}<a href="{{ paginator.next | safe }}">下一页 ›</a>{% endif %}
+    {% if paginator.next %}<a href="{{ paginator.next | safe }}">{{ trans(key="next_page", lang=cur_lang) }}</a>{% endif %}
   </div>
   <div class="infinite-loader" id="infiniteLoader"><div class="infinite-loader__spinner"></div></div>
   <div class="sentinel" id="sentinel"></div>

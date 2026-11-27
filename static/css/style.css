@@ -41,10 +41,6 @@ a:focus-visible, button:focus-visible{outline:2px solid var(--accent);outline-of
   html[data-theme="dark"] ::selection,
   html[data-theme="dark"] ::-moz-selection{background:color-mix(in srgb, var(--accent) 26%, var(--bg-muted));}
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]):not([data-theme="dark"]) ::selection{background:color-mix(in srgb, var(--accent) 26%, var(--bg-muted));}
-  :root:not([data-theme="light"]):not([data-theme="dark"]) ::-moz-selection{background:color-mix(in srgb, var(--accent) 26%, var(--bg-muted));}
-}
 ::-webkit-scrollbar{width:8px;height:8px}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:999px}
 ::-webkit-scrollbar-thumb:hover{background:var(--muted)}
@@ -75,35 +71,13 @@ a:focus-visible, button:focus-visible{outline:2px solid var(--accent);outline-of
   --shadow-sm:0 1px 2px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.04);
   --shadow:0 8px 24px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.04);
   --shadow-lg:0 16px 40px rgba(0,0,0,.08);
-  --sidebar-w:260px;
-  --content-max:900px;
   --code-bg:var(--bg-muted);
   --code-border:#e4e4e7;
 }
 
-/* Dark scheme — auto via prefers-color-scheme, and explicit data-theme */
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#09090b;
-    --bg-soft:#101012;
-    --bg-muted:#18181b;
-    --fg:#fafafa;
-    --fg-soft:#e4e4e7;
-    --muted:#a1a1aa;
-    --muted-2:#71717a;
-    --border:#27272a;
-    --border-strong:#3f3f46;
-    --accent:#fafafa;
-    --accent-fg:#09090b;
-    --accent-soft:#27272a;
-    --accent-ring:rgba(250,250,250,.12);
-    --selection-bg:#52525b;
-    --selection-fg:#fafafa;
-    --code-selection-bg:#52525b;
-    --code-bg:var(--bg-muted);
-    --code-border:#27272a;
-  }
-}
+/* Dark scheme — opt-in only: main.js and the pre-paint boot script set
+   data-theme="dark". There is deliberately no @media (prefers-color-scheme)
+   auto mode, because base.html always writes an explicit data-theme. */
 html[data-theme="dark"]{
   --bg:#09090b;
   --bg-soft:#101012;
@@ -125,7 +99,7 @@ html[data-theme="dark"]{
   --code-border:#27272a;
 }
 html[data-theme="light"]{
-  --bg:#fcfcfc;
+  --bg:#ffffff;
   --bg-soft:#ffffff;
   --bg-muted:#f4f4f5;
   --fg:#18181b;
@@ -155,13 +129,6 @@ html[data-palette="lime"]{
 }
 html[data-palette="lime"][data-theme="dark"], html[data-palette="lime"]:not([data-theme="light"]) {
 }
-@media (prefers-color-scheme: dark){
-  html[data-palette="lime"]:not([data-theme="light"]){
-    --accent:#8ab64a;
-    --accent-fg:#0a0a0a;
-    --accent-soft:#1e2a10;
-  }
-}
 html[data-palette="lime"][data-theme="dark"]{
   --accent:#8ab64a;
   --accent-fg:#0a0a0a;
@@ -178,13 +145,6 @@ html[data-palette="orange"][data-theme="dark"]{
   --accent-fg:#0a0a0a;
   --accent-soft:#2a1400;
 }
-@media (prefers-color-scheme: dark){
-  html[data-palette="orange"]:not([data-theme="light"]){
-    --accent:#fb923c;
-    --accent-fg:#0a0a0a;
-    --accent-soft:#2a1400;
-  }
-}
 html[data-palette="violet"]{
   --accent:#7c3aed;
   --accent-fg:#ffffff;
@@ -196,238 +156,25 @@ html[data-palette="violet"][data-theme="dark"]{
   --accent-fg:#0a0a0a;
   --accent-soft:#1e1650;
 }
-@media (prefers-color-scheme: dark){
-  html[data-palette="violet"]:not([data-theme="light"]){
-    --accent:#a78bfa;
-    --accent-fg:#0a0a0a;
-    --accent-soft:#1e1650;
-  }
+/* Custom accent: JS writes the user's colour inline; this block is the
+   no-JS / first-paint fallback (sky blue). */
+html[data-palette="custom"]{
+  --accent:#0ea5e9;
+  --accent-fg:#ffffff;
+  --accent-soft:#e0f2fe;
+  --accent-ring:rgba(14,165,233,.2);
 }
-
-/* ─────────────────────────────────────────
-   3. Layout Shell — 三栏阅读布局（侧栏 + 正文 + 右侧大纲）· Grid / 响应式
-   大纲：桌面端右侧栏，窄屏走悬浮按钮
-───────────────────────────────────────── */
-:root{
-  --sidebar-w:240px;
-  --toc-w:220px;
-  --content-max:760px;
-  --gap:32px;
-  --page-max:1440px;
-}
-.shell{
-  display:grid;
-  grid-template-columns: var(--sidebar-w) minmax(0, var(--content-max)) var(--toc-w);
-  gap: var(--gap);
-  max-width: var(--page-max);
-  width: min(96%, var(--page-max));
-  margin:0 auto;
-  justify-content:center;
-  align-items:start;
-  min-height:100vh;
-  min-height:100dvh;
-}
-/* 无大纲页也保留三列基准，避免正文和菜单发生横向位移 */
-.shell:not(:has(.toc-aside)){
-  grid-template-columns: var(--sidebar-w) minmax(0, var(--content-max)) var(--toc-w);
-}
-.sidebar{
-  grid-column:1;
-  position:fixed;
-  left:max(16px, calc(50% - var(--page-max) / 2));
-  top:24px;
-  width:var(--sidebar-w);
-  height:calc(100vh - 48px);
-  height:calc(100dvh - 48px);
-  padding: 0 8px 0 0;
-  display:flex;
-  flex-direction:column;
-  gap:0;
-  z-index:10;
-  overflow:hidden;
-  background:transparent;
-}
-.sidebar__panel{
-  display:flex;
-  flex-direction:column;
-  gap:16px;
-  min-width:0;
-  flex:1 1 auto;
-  min-height:0;
-  overflow-y:auto;
-  overflow-x:hidden;
-  overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;
-  scrollbar-width:thin;
-  scrollbar-color:var(--border) transparent;
-  padding: 4px 6px 12px 0;
-}
-.main{
-  grid-column:2;
-  min-width:0;
-  padding: 28px 0 56px;
-  overflow-x:hidden;
-}
-.main__inner{
-  width:100%;
-  min-width:0;
-  overflow-x:hidden;
-  display:block;
-  max-width: var(--content-max);
-  margin: 0 auto;
-}
-/* 文章页主内容：单列，宽度与列表对齐 */
-.content-area{
-  display:block;
-  min-width:0;
-  width:100%;
-  max-width: var(--content-max);
-  margin: 0 auto;
-}
-.content-area__primary{
-  min-width:0;
-  max-width: 100%;
-}
-.toc-aside{
-  grid-column:3;
-  position:fixed;
-  right:max(16px, calc(50% - var(--page-max) / 2));
-  top:24px;
-  width:var(--toc-w);
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
-  overflow:auto;
-  scrollbar-width:thin;
-  scrollbar-color:var(--border) transparent;
-  font-size:0.8125rem;
-  line-height:1.6;
-  display:block;
-  align-self:start;
-}
-
-/* ── 响应式 ── */
-/* 1024–1279：压缩侧栏与 TOC */
-@media (max-width:1279px){
-  :root{ --sidebar-w:220px; --toc-w:200px; --gap:24px; --page-max:1280px; }
-  .shell{
-    grid-template-columns: 220px minmax(0, var(--content-max)) 200px;
-    gap:24px;
-    width: min(98%, 1280px);
-    justify-content:center;
-  }
-  .shell:not(:has(.toc-aside)){
-    grid-template-columns: 220px minmax(0, var(--content-max)) 200px;
-  }
-}
-/* 768–1023：隐藏右侧大纲，走悬浮按钮，主内容独占 */
-@media (max-width:1023px){
-  .shell{
-    grid-template-columns: 220px minmax(0, var(--content-max));
-    gap:24px;
-    width: min(98%, 1024px);
-    justify-content:center;
-  }
-  .shell:not(:has(.toc-aside)){
-    grid-template-columns: 220px minmax(0, var(--content-max));
-  }
-  .toc-aside{
-    display:none !important;
-  }
-}
-/* ≤768 为移动端：单栏 + 抽屉导航 */
-@media (max-width:900px){
-  :root{ --sidebar-w:200px; }
-}
-/* ≤768：单栏 + 抽屉导航（与 JS 的 matchMedia('(max-width: 768px)') 同口径） */
-@media (max-width:768px){
-  .shell{
-    display:block;
-    width:100%;
-    max-width:100%;
-    min-width:0;
-    overflow-x:hidden;
-    overflow-x:clip;
-  }
-  .sidebar{
-    position:sticky;
-    top:0;
-    z-index:30;
-    width:auto;
-    height:auto;
-    max-height:none;
-    padding:14px 16px 12px;
-    border-bottom:1px solid var(--border);
-    background:var(--bg-soft);
-    display:block;
-    overflow:visible;
-  }
-  .sidebar__panel{
-    display:none;
-  }
-  /* 展开时整层抬到 backdrop 之上：backdrop 与 .sidebar 同为 z-index:30 但在 DOM 中靠后，
-     不抬层会被 backdrop 盖住（模糊 + 拦截点击） */
-  .sidebar:not(.is-collapsed){
-    z-index:60;
-  }
-  .sidebar:not(.is-collapsed) .sidebar__panel{
-    display:flex;
-    position:fixed;
-    top:0; left:0; bottom:0;
-    width:78vw; max-width:300px;
-    background:var(--bg);
-    border-right:1px solid var(--border);
-    box-shadow: var(--shadow-lg);
-    padding:20px 16px;
-    z-index:40;
-    overflow-y:auto;
-  }
-  .main{padding:20px 20px 32px; }
-  .main__inner{ max-width:none; }
-  .content-area{ display:block; max-width:100%; }
-  .toc-aside{ display:none !important; }
-}
-@media (max-width:480px){
-  .main{padding:16px 20px 28px}
-  .shell{ width:100%; }
-}
-@media (max-width:360px){
-  .main{padding:12px 16px 24px}
+html[data-palette="custom"][data-theme="dark"]{
+  --accent:#38bdf8;
+  --accent-fg:#0a0a0a;
+  --accent-soft:#082f49;
 }
 
 /* ─────────────────────────────────────────
    4. Sidebar Blocks
 ───────────────────────────────────────── */
-.brand{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  text-align:center;
-  gap:14px;
-  padding:8px 0 4px;
-  flex-shrink:0;
-  margin-bottom:0;
-}
-.brand__avatar{
-  width:88px;height:88px;
-  border-radius:50%;
-  object-fit:cover;
-  border:3px solid var(--bg-soft);
-  box-shadow:0 4px 16px rgba(0,0,0,.06), 0 1px 4px rgba(0,0,0,.04);
-  background:var(--bg-muted);
-}
-.brand__avatar--placeholder{
-  display:grid;place-items:center;
-  font-size:1.625rem;font-weight:600;
-  color:var(--muted);
-}
-.brand__title{
-  font-size:1.375rem;font-weight:750;letter-spacing:-.025em;line-height:1.15;
-}
-.brand__title a{color:var(--fg);text-decoration:none}
-.brand__motto{
-  font-size:0.8438rem;color:var(--muted);line-height:1.65;max-width:22em;
-  font-style:italic; letter-spacing:.01em;
-}
+/* Brand block lives in the "Shell layout" section at the end of this file
+   (shared .brand / .site-brand). */
 
 /* Menu — compact buttons that wrap across columns */
 .nav-buttons{
@@ -597,52 +344,7 @@ html[data-palette="violet"][data-theme="dark"]{
 .socials__link svg{width:18px;height:18px;display:block}
 
 
-/* ── Algolia Search ── */
-.search{position:relative;margin:2px 0 4px}
-.search__input-wrap{
-  display:flex;align-items:center;gap:8px;
-  padding:6px 0;
-  border:none;
-  border-bottom:1px solid var(--border);
-  border-radius:0;
-  background:transparent;
-  transition:border-color .18s, background .18s;
-}
-.search__input-wrap:focus-within{
-  border-color:var(--fg);
-  border-bottom-color:var(--fg);
-  box-shadow:none;
-  background:transparent;
-}
-.search__icon{width:16px;height:16px;color:var(--muted-2);flex:0 0 16px;opacity:.9}
-.search__input{
-  flex:1;min-width:0;
-  border:none;background:transparent;outline:none;
-  font-size:0.8438rem;color:var(--fg);
-  box-shadow:none;
-}
-.search__input::placeholder{color:var(--muted-2)}
-.search__input::-webkit-search-cancel-button{display:none}
-.search__input:focus,.search__input:focus-visible{outline:none;box-shadow:none}
-.search__clear{
-  width:22px;height:22px;
-  border-radius:50%;border:1px solid var(--border);
-  background:var(--bg-muted);color:var(--muted);
-  display:grid;place-items:center;cursor:pointer;
-  font-size:0.75rem;line-height:1;flex:0 0 22px;
-  transition:all .15s;
-}
-.search__clear[hidden]{display:none}
-.search__clear:hover{background:var(--bg-soft);color:var(--fg);border-color:var(--border-strong)}
-.search__kbd{
-  margin-left:4px;
-  font-family:var(--font-code);font-size:0.6875rem;
-  padding:2px 6px;
-  border:1px solid var(--border);border-bottom-width:2px;
-  border-radius:6px;background:var(--bg-muted);color:var(--muted-2);
-  line-height:1;user-select:none;
-}
-@media (max-width:900px){.search__kbd{display:none}}
+/* ── Search result list (global overlay + dedicated search page) ── */
 .search__results{
   position:absolute;top:calc(100% + 8px);left:0;right:0;
   background:var(--bg-soft);
@@ -739,46 +441,7 @@ html[data-palette="violet"][data-theme="dark"]{
 }
 .icon-btn svg{width:18px;height:18px}
 
-/* Palette — icon + dropdown · 修复：改为左对齐，避免左侧被裁切；多端可见 */
-.palette-wrap{position:relative;overflow:visible; isolation:isolate}
-.lang-wrap{position:relative;overflow:visible; isolation:isolate}
-.palette-dropdown{
-  position:absolute;
-  bottom:calc(100% + 10px);
-  left:0;
-  right:auto;
-  min-width:172px;
-  max-width:220px;
-  background:var(--bg-soft);
-  border:1px solid var(--border);
-  border-radius:var(--radius-sm);
-  box-shadow:var(--shadow-lg);
-  padding:6px;
-  z-index:50;
-  display:flex;
-  flex-direction:column;
-  gap:4px;
-}
-.palette-dropdown::before{
-  content:"";
-  position:absolute;
-  left:0;right:0;
-  top:100%;
-  height:10px;
-  background:transparent;
-}
-.palette-dropdown[hidden]{display:none !important}
-.palette-dropdown.is-open{display:flex !important}
-/* 仅在可 hover 的桌面端启用悬停展开，移动端由 JS 控制，避免误触与裁切 */
-@media (hover:hover) and (pointer:fine){
-  .palette-wrap:hover .palette-dropdown,
-  .palette-wrap:focus-within .palette-dropdown,
-  .lang-wrap:hover .palette-dropdown,
-  .lang-wrap:focus-within .palette-dropdown{
-    display:flex !important;
-  }
-}
-
+/* Palette options (shared by the Settings popover). */
 .palette__option{
   display:flex;align-items:center;gap:10px;
   padding:8px 10px;
@@ -800,28 +463,6 @@ html[data-palette="violet"][data-theme="dark"]{
 .palette__option.is-active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
 .palette__option .palette__check{margin-left:auto;opacity:0;font-size:0.75rem;transition:opacity .15s}
 .palette__option.is-active .palette__check{opacity:1}
-@media (max-width:768px){
-  /* 移动端：下拉保持相对按钮左对齐，限制视口内可见，绝不使用 position:static 导致定位混乱 */
-  .palette-dropdown, .palette-dropdown.lang-dropdown{
-    left:0 !important;
-    right:auto !important;
-    min-width:168px;
-    max-width:min(240px, calc(100vw - 32px));
-    transform:none !important;
-  }
-  .lang-wrap .palette-dropdown{
-    /* 语言按钮在调色盘右侧，若左对齐会超出视口时，自动向右回退 */
-    left:50% !important;
-    transform:translateX(-50%) !important;
-    max-width:min(220px, calc(100vw - 24px));
-  }
-  /* 当下拉展开时，让抽屉允许横向可见，避免被 overflow 裁切 */
-  .sidebar__panel:has(.palette-dropdown:not([hidden])),
-  .sidebar__panel:has(.lang-dropdown:not([hidden])){
-    overflow-y:auto;
-    overflow-x:visible;
-  }
-}
 .palette__option .palette__dot{width:18px;height:18px;flex:0 0 18px}
 .palette__dot{
   width:22px;height:22px;
@@ -841,6 +482,7 @@ html[data-palette="violet"][data-theme="dark"]{
 .palette__dot[data-palette="lime"]{background:#7fb069}
 .palette__dot[data-palette="orange"]{background:#f97316}
 .palette__dot[data-palette="violet"]{background:#8b5cf6}
+.palette__dot[data-palette="custom"]{background:conic-gradient(#f43f5e,#eab308,#22c55e,#06b6d4,#6366f1,#d946ef,#f43f5e)}
 
 /* ─────────────────────────────────────────
    # Blog · 5. Article List — 紧凑、舒缓，回归阅读本身（templates/blog/*）
@@ -957,14 +599,28 @@ html[data-theme="dark"] .tag:nth-child(5n+5){background:#082f49;color:#7dd3fc;bo
   font-size:0.7813rem;color:var(--muted-2);white-space:nowrap;
   display:inline-flex;align-items:center;gap:4px;
 }
+/* 上一篇 / 下一篇：两栏等宽卡片。
+   自成一体，不复用列表行 .post-card —— 后者带 margin:0 -16px 和
+   `.post-card + .post-card::before` 分隔线，并排时会互相重叠、溢出正文栏，
+   并在两卡之间多画一条分隔线。 */
 .post-nav{ display:flex; gap:12px; margin:16px auto 0; max-width:var(--content-max); width:100% }
-.post-nav__card{flex:1 1 0; min-width:0; padding:14px; border-bottom:none; overflow-wrap:anywhere; word-break:break-word}
-.post-nav__label{font-size:0.75rem; color:var(--muted)}
-.post-nav__title{font-weight:600; font-size:0.875rem; margin-top:4px; overflow-wrap:anywhere; word-break:break-word}
-.post-nav__card--next{text-align:right}
+.post-nav__card{
+  flex:1 1 0;
+  min-width:0;
+  display:block;
+  padding:14px 16px;
+  border-radius:14px;
+  transition:background .18s;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.post-nav__card:hover{ background:var(--bg-muted) }
+.post-nav__label{ font-size:.75rem; color:var(--muted) }
+.post-nav__title{ font-weight:600; font-size:.875rem; margin-top:4px; overflow-wrap:anywhere; word-break:break-word }
+.post-nav__card--next{ text-align:right }
 @media (max-width:640px){
-  .post-nav{flex-direction:column}
-  .post-nav__card--next{text-align:left}
+  .post-nav{ flex-direction:column; gap:4px }
+  .post-nav__card--next{ text-align:left }
 }
 
 /* Article license — 正文末许可声明卡片（随内容进 RSS；与 callout / footnote-definition 同一卡片语言）
@@ -1129,7 +785,7 @@ html[data-theme="dark"] .tag:nth-child(5n+5){background:#082f49;color:#7dd3fc;bo
 .article__content .links-grid a,
 .article__content .friends-grid a,
 .article__content .friend-card a{text-decoration:none}
-.article__content blockquote{
+.article__content blockquote:not([class*="markdown-alert-"]){
   margin:18px 0;
   padding:12px 16px;
   border-left:3px solid var(--accent);
@@ -1429,11 +1085,7 @@ pre.code-wrap__pre.has-giallo{
   html[data-theme="dark"] .code-wrap__pre code::selection,
   html[data-theme="dark"] .giallo-l::selection,
   html[data-theme="dark"] .giallo-l *::selection{background:color-mix(in srgb, var(--accent) 26%, var(--code-bg));}
-  @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]):not([data-theme="dark"]) .code-wrap ::selection,
-    :root:not([data-theme="light"]):not([data-theme="dark"]) .giallo-l::selection{background:color-mix(in srgb, var(--accent) 26%, var(--code-bg));}
   }
-}
 .giallo-ln{
   display:inline-block;
   width:2.8em;
@@ -1507,19 +1159,6 @@ html[data-theme="dark"] .z-l-hl,
 html[data-theme="dark"] .z-d-hl,
 html[data-theme="dark"] .code-wrap__gutter .gutter-line.hl{
   background:#3a2f0e;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]):not([data-theme="dark"]) .giallo-l.z-hl,
-  :root:not([data-theme="light"]):not([data-theme="dark"]) .giallo-l.z-l-hl,
-  :root:not([data-theme="light"]):not([data-theme="dark"]) .giallo-l.z-d-hl,
-  :root:not([data-theme="light"]):not([data-theme="dark"]) .giallo-l.hll,
-  :root:not([data-theme="light"]):not([data-theme="dark"]) .code-wrap .hll,
-  :root:not([data-theme="light"]):not([data-theme="dark"]) .z-hl,
-  :root:not([data-theme="light"]):not([data-theme="dark"]) .z-l-hl,
-  :root:not([data-theme="light"]):not([data-theme="dark"]) .z-d-hl,
-  :root:not([data-theme="light"]):not([data-theme="dark"]) .code-wrap__gutter .gutter-line.hl{
-    background:#3a2f0e;
-  }
 }
 
 /* ── Syntax tokens — token 与基色全部由 Zola 生成的 giallo-light/dark.css 提供（随 zola.toml 双主题），
@@ -2836,28 +2475,6 @@ html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
 /* ─────────────────────────────────────────
    14. Mobile drawer + responsive scaffolding
 ───────────────────────────────────────── */
-.drawer-btn{
-  display:none;
-  width:36px;height:36px;
-  border:none;
-  background:transparent;
-  border-radius:0;
-  place-items:center;
-  cursor:pointer;
-  transition:all .15s;
-  flex:0 0 36px;
-  color:var(--muted);
-}
-.drawer-btn:hover{border-color:transparent; background:transparent; color:var(--fg)}
-.drawer-btn svg{width:18px;height:18px}
-@media (max-width:768px){
-  .drawer-btn{display:grid; position:absolute; right:12px; top:12px; z-index:5}
-  /* 抽屉面板的开关与展开样式见上方统一 ≤768 单栏区块；此处仅保留展开动画 */
-  @keyframes panelIn{
-    from{opacity:0; transform:translateY(-6px) scale(.98)}
-    to{opacity:1; transform:none}
-  }
-}
 .drawer-backdrop{
   position:fixed;
   inset:0;
@@ -2873,7 +2490,7 @@ html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
   opacity:1;
   pointer-events:auto;
 }
-@media (min-width:769px){
+@media (min-width:961px){
   .drawer-backdrop{display:none !important}
 }
 
@@ -2910,10 +2527,7 @@ html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
   .article__meta{gap:10px; font-size:0.75rem}
   .post-card__title{font-size:1rem}
   .post-card{padding:16px 0 16px}
-  .brand__title{font-size:1.125rem}
-  .brand__avatar{width:72px; height:72px}
 
-  .search__input{font-size:0.875rem}
   .nav-btn{padding:6px 2px; font-size:0.7813rem}
   .toc{padding:0}
   .site-footer{font-size:0.75rem}
@@ -2946,8 +2560,6 @@ html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
   .article__content h2{font-size:1.1875rem}
   .article__content h3{font-size:1rem}
   .article__content blockquote{padding:10px 12px}
-  .brand__motto{font-size:0.75rem}
-  .brand__avatar{width:64px; height:64px}
   .nav-buttons{gap:8px}
   .nav-btn{font-size:0.75rem; padding:6px 2px}
   .socials__link{width:28px; height:28px}
@@ -3055,70 +2667,191 @@ a.wiki-crumbs__item:hover{color:var(--accent);text-decoration:none}
   background:transparent;
   padding:0;
 }
+/* 项目头：返回 Wiki / 当前项目名 / 选择器暗示，下方橙线分隔 */
 .wiki-side-nav__head{
+  position:relative;
+  z-index:40;
   display:flex;
   align-items:center;
-  gap:8px;
-  padding:2px 2px 10px;
-  border-bottom:1px solid var(--border);
-  margin-bottom:6px;
+  gap:4px;
+  padding:0 0 12px;
+  border-bottom:0;
+  margin-bottom:0;
 }
+.wiki-side-nav__back{
+  display:grid;
+  place-items:center;
+  width:26px;
+  height:28px;
+  margin-left:-4px;
+  flex:0 0 auto;
+  border-radius:7px;
+  color:var(--muted);
+  text-decoration:none;
+  transition:background .15s ease, color .15s ease;
+}
+.wiki-side-nav__back svg{
+  width:16px;
+  height:16px;
+  transform:rotate(90deg);
+}
+.wiki-side-nav__back:hover{
+  color:var(--fg);
+  background:var(--bg-muted);
+  text-decoration:none;
+}
+.wiki-side-nav__project{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex:1;
+  min-width:0;
+  height:36px;
+  margin-left:1px;
+  padding:0 7px 0 9px;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:var(--fg);
+  font-family:inherit;
+  text-align:left;
+  cursor:pointer;
+  transition:background .15s ease;
+}
+.wiki-side-nav__project:hover,
+.wiki-side-nav__head.is-open .wiki-side-nav__project{background:var(--bg-muted)}
 .wiki-side-nav__title{
-  font-size:0.8125rem;
+  font-size:0.9375rem;
   font-weight:700;
+  letter-spacing:-.01em;
   color:var(--fg);
   flex:1;
   min-width:0;
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
-  text-decoration:none;
 }
-a.wiki-side-nav__title:hover{
-  color:var(--accent);
-  text-decoration:none;
-}
-.wiki-side-nav__count{
-  font-size:0.6875rem;
-  font-weight:500;
+.wiki-side-nav__switch{
+  display:grid;
+  place-items:center;
+  width:22px;
+  height:22px;
+  flex:0 0 auto;
   color:var(--muted-2);
-  background:var(--bg-muted);
+}
+.wiki-side-nav__switch svg{width:15px;height:15px}
+/* 项目切换面板（点击项目名展开；条目由 base JS 的 js-dropdown 逻辑控制） */
+.wiki-side-nav__projects{
+  position:absolute;
+  top:calc(100% + 4px);
+  left:0;
+  right:0;
+  z-index:120;
+  padding:12px 10px 8px;
+  background:var(--bg);
   border:1px solid var(--border);
-  padding:1px 7px;
-  border-radius:999px;
-  white-space:nowrap;
-  flex-shrink:0;
-  font-variant-numeric:tabular-nums;
+  border-radius:14px;
+  box-shadow:0 18px 48px rgba(0,0,0,.16);
+  max-height:min(60vh, 440px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.wiki-side-nav__projects[hidden]{display:none}
+/* 空间不足时由 base JS 翻转到项目名上方，避免被滚动区域或页脚裁切 */
+.wiki-side-nav__head.is-flipped .wiki-side-nav__projects{
+  top:auto;
+  bottom:calc(100% + 4px);
+}
+.wiki-side-nav__projects-label{
+  padding:2px 8px 8px;
+  font-size:0.75rem;
+  font-weight:600;
+  color:var(--muted);
+  letter-spacing:.01em;
+}
+.wiki-side-nav__project-link{
+  display:flex;
+  align-items:center;
+  min-height:38px;
+  padding:8px 12px;
+  border-radius:8px;
+  color:var(--fg);
+  font-size:0.875rem;
+  line-height:1.4;
+  text-decoration:none;
+}
+.wiki-side-nav__project-link:hover{
+  background:var(--bg-muted);
+  color:var(--fg);
+  text-decoration:none;
+}
+.wiki-side-nav__project-link.is-current{
+  background:var(--accent-soft);
+  color:var(--accent);
+  font-weight:700;
+}
+.wiki-side-nav__projects-divider{
+  height:1px;
+  margin:8px 4px;
+  background:var(--border);
+}
+.wiki-side-nav__all{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-height:38px;
+  padding:8px 8px;
+  border-radius:8px;
+  color:var(--muted);
+  font-size:0.875rem;
+  line-height:1.4;
+  text-decoration:none;
+}
+.wiki-side-nav__all svg{
+  width:15px;
+  height:15px;
+  flex:0 0 auto;
+  transform:rotate(90deg);
+}
+.wiki-side-nav__all:hover{
+  background:var(--bg-muted);
+  color:var(--fg);
+  text-decoration:none;
+}
+.wiki-side-nav__rule{
+  height:2px;
+  margin:0 0 12px;
+  background:linear-gradient(90deg, var(--accent) 0 46%, var(--border) 46% 100%);
 }
 .wiki-side-nav__list{
   list-style:none;
   margin:0;
-  padding:4px 0;
+  padding:0 0 4px;
   display:flex;
   flex-direction:column;
-  gap:2px;
+  gap:1px;
 }
 /* 序号：仅顶层列表建立计数器作用域（嵌套分组列表不重置）→ 平铺链与分组条目全列表连续编号 */
 .wiki-side-nav__list:not(.wiki-side-nav__list--nested){counter-reset:wikiseq}
 .wiki-side-nav__item{
-  border-left:2px solid transparent;
-  border-radius:0;
+  border-left:3px solid transparent;
+  border-radius:0 8px 8px 0;
   counter-increment:wikiseq;
 }
 .wiki-side-nav__item.is-current{
   border-left-color:var(--accent);
-  background:transparent;
+  background:var(--accent-soft);
 }
 .wiki-side-nav__item a{
   display:flex;
   align-items:center;
-  gap:8px;
-  padding:7px 8px;
+  gap:10px;
+  padding:8px 10px 8px 7px;
   font-size:0.8125rem;
   line-height:1.4;
   color:var(--fg);
   text-decoration:none;
-  border-radius:6px;
+  border-radius:0 8px 8px 0;
   min-width:0;
 }
 .wiki-side-nav__item:not(.is-current) a:hover{
@@ -3131,17 +2864,17 @@ a.wiki-side-nav__title:hover{
 }
 .wiki-side-nav__index{
   flex:0 0 auto;
-  min-width:1.6em;
+  min-width:1.7em;
   text-align:right;
   background:transparent;
   border:none;
   font-size:0.7188rem;
   font-weight:500;
-  color:var(--muted);
+  color:var(--muted-2);
   font-variant-numeric:tabular-nums;
 }
-/* 序号文本由计数器渲染（见 .wiki-side-nav__list 的 counter-reset） */
-.wiki-side-nav__index::before{content:counter(wikiseq)}
+/* 序号文本由计数器渲染（见 .wiki-side-nav__list 的 counter-reset）；01 起排 */
+.wiki-side-nav__index::before{content:counter(wikiseq, decimal-leading-zero)}
 .wiki-side-nav__item.is-current .wiki-side-nav__index{
   background:transparent;
   color:var(--accent);
@@ -3161,50 +2894,30 @@ a.wiki-side-nav__title:hover{
   overflow:hidden;
   text-overflow:ellipsis;
 }
-.wiki-side-nav__here{
-  font-size:0.6875rem;
-  color:var(--accent);
-  white-space:nowrap;
-  flex-shrink:0;
-}
 /* # Wiki · 19. 子目录分组（有 title 的子目录内联为可折叠小节；无 title 则穿透）── */
 .wiki-side-nav__group{
   list-style:none;
-  border-left:2px solid transparent;
+  border-left:0;
   border-radius:0;
-  margin:4px 0;
-}
-.wiki-side-nav__group.is-current{
-  border-left-color:var(--accent);
+  margin:8px 0 2px;
 }
 .wiki-group{margin:0}
 .wiki-group__head{
   display:flex;
   align-items:center;
   gap:8px;
-  padding:7px 8px;
-  font-size:0.8125rem;
+  padding:8px 8px 8px 10px;
+  font-size:0.875rem;
   line-height:1.4;
   cursor:pointer;
-  border-radius:6px;
+  border-radius:8px;
   list-style:none;
   color:var(--fg);
   transition:background .15s ease;
 }
 .wiki-group__head::-webkit-details-marker{display:none}
 .wiki-group__head::marker{content:""}
-.wiki-group__head::before{
-  content:"▸";
-  flex:0 0 auto;
-  width:12px;
-  text-align:center;
-  font-size:0.625rem;
-  color:var(--muted-2);
-  transition:transform .18s ease, color .15s ease;
-}
-.wiki-group[open] > .wiki-group__head::before{transform:rotate(90deg)}
 .wiki-group__head:hover{background:var(--bg-muted)}
-.wiki-group__head:hover::before,
 .wiki-group__head:hover .wiki-group__title{color:var(--accent)}
 .wiki-group__title{
   flex:1;
@@ -3217,28 +2930,22 @@ a.wiki-side-nav__title:hover{
   color:var(--fg);
   text-decoration:none;
 }
-.wiki-side-nav__group.is-current .wiki-group__title{color:var(--accent)}
-.wiki-group__count{
-  font-size:0.6875rem;
-  font-weight:500;
+.wiki-side-nav__group.is-current .wiki-group__title{color:var(--fg)}
+.wiki-group__caret{
+  display:grid;
+  place-items:center;
+  width:20px;
+  height:20px;
+  flex:0 0 auto;
   color:var(--muted-2);
-  background:var(--bg-muted);
-  border:1px solid var(--border);
-  padding:1px 7px;
-  border-radius:999px;
-  white-space:nowrap;
-  flex-shrink:0;
-  font-variant-numeric:tabular-nums;
-  transition:background .15s ease, color .15s ease, border-color .15s ease;
+  transform:rotate(-90deg);
+  transition:transform .18s ease, color .15s ease;
 }
-.wiki-side-nav__group.is-current .wiki-group__count{
-  background:var(--accent-soft);
-  color:var(--accent);
-  border-color:transparent;
-}
+.wiki-group[open] > .wiki-group__head .wiki-group__caret{transform:none}
+.wiki-group__head:hover .wiki-group__caret{color:var(--fg)}
 .wiki-side-nav__list--nested{
-  padding:2px 0 2px 12px;
-  margin-left:10px;
+  padding:1px 0 3px 10px;
+  margin-left:8px;
   border-left:1px solid var(--border);
 }
 
@@ -3335,25 +3042,6 @@ a.wiki-side-nav__title:hover{
   .wiki-card{padding:18px 20px}
   .wiki-card__title{font-size:1.0625rem}
 }
-/* ── 移动端：顶栏无品牌区只留列表，汉堡按钮浮动于内容右上；弹框内品牌与菜单一体显示 ── */
-@media (max-width:768px){
-  .sidebar{
-    padding:0;
-    min-height:0;
-    background:transparent;
-    border-bottom:none;
-  }
-  .sidebar .drawer-btn{
-    position:fixed;
-    top:12px;
-    right:12px;
-    z-index:50;
-    background:var(--bg-soft);
-    border:1px solid var(--border);
-    border-radius:10px;
-    box-shadow:var(--shadow);
-  }
-}
 @media print{
   .wiki-side-nav, .wiki-mobile{display:none !important}
 }
@@ -3404,3 +3092,1053 @@ a.wiki-side-nav__title:hover{
 ───────────────────────────────────────── */
 .article__content a.pswp-g, .article__content a.pswp-a,
 .article__content a.pswp-g img, .article__content a.pswp-a img{cursor:zoom-in}
+
+/* ===========================================================================
+   Shell layout - top bar / sidebar / nested nav / settings popover / reading shell
+   (previously static/css/prototype-shell.css, loaded as a second stylesheet).
+   Merged here so the cascade is explicit: the rules below intentionally refine
+   the components above instead of arriving from a second file whose load order
+   silently decided which token value won.
+   =========================================================================== */
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Prototype shell — 林间笔记 visual language
+   Top bar / sidebar layouts, nested navigation, settings popover, reading shell
+   ═══════════════════════════════════════════════════════════════════════════ */
+/* Layout sizing - the single authority. Colour and radius tokens live in the
+   :root block above; the radius entries here duplicated them verbatim. */
+:root{
+  --page-max:1440px;
+  --sidebar-w:272px;
+  --toc-w:210px;
+  --content-max:760px;
+  --header-h:56px;
+  --gap:0px;
+  --bw:1px;
+}
+@media (min-resolution:2dppx){ :root{ --bw:.5px; } }
+html{scroll-padding-top:calc(var(--header-h) + 20px)}
+
+/* ── Skip link ── */
+.skip-link{
+  position:fixed;left:12px;top:-60px;z-index:200;
+  padding:8px 14px;border-radius:8px;
+  background:var(--fg);color:var(--bg);
+  font-size:.8125rem;font-weight:600;text-decoration:none;
+  transition:top .15s;
+}
+.skip-link:focus{top:12px;color:var(--bg);text-decoration:none}
+
+/* ── Shared shell ── */
+.shell{
+  display:grid;
+  grid-template-columns:var(--sidebar-w) minmax(0, 1fr) var(--toc-w);
+  gap:0;
+  width:100%;
+  max-width:var(--page-max);
+  margin:0 auto;
+  padding:0;
+  align-items:start;
+  min-height:100vh;
+  min-height:100dvh;
+}
+html[data-layout="top"] .shell{
+  max-width:1200px;
+  grid-template-columns:minmax(0, 1fr) var(--toc-w);
+}
+html[data-layout="top"] .shell:not(:has(.toc-aside)){
+  grid-template-columns:minmax(0, 1fr);
+}
+/* Pages without an article TOC keep the full reading width instead of an
+   empty right rail — same behaviour as the prototype. */
+html[data-layout="side"] .shell:not(:has(.toc-aside)){
+  grid-template-columns:var(--sidebar-w) minmax(0, 1fr);
+}
+html[data-layout="top"] .main{ grid-column:1; }
+html[data-layout="top"] .toc-aside{ grid-column:2; }
+.sidebar{
+  position:sticky;
+  top:0;
+  left:auto;
+  grid-column:1;
+  display:flex;
+  width:var(--sidebar-w);
+  height:100vh;
+  height:100dvh;
+  padding:22px 14px 16px;
+  overflow:hidden;
+  z-index:20;
+  background:var(--bg);
+  border-right:var(--bw) solid var(--border);
+}
+html[data-layout="top"] .sidebar{ display:none; }
+.sidebar__panel{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  width:100%;
+  min-width:0;
+  min-height:0;
+  flex:1 1 auto;
+  overflow:hidden;
+  padding:0 4px 8px 0;
+}
+.sidebar__scroll{
+  display:flex;
+  flex-direction:column;
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:var(--border) transparent;
+}
+/* 侧栏头（品牌 + 搜索 + 页面自带头部，如 wiki 项目切换器）。
+   只在侧栏里存在长目录树时吸顶；其它页面保持原来的整列滚动行为。 */
+.sidebar__head{ flex:0 0 auto; min-width:0; }
+.sidebar__scroll:has(.wiki-side-nav) .sidebar__head{
+  position:sticky;
+  top:0;
+  z-index:30;
+  background:var(--bg);
+}
+.sidebar__panel:has(.settings-wrap.is-open){ overflow:visible; }
+.main{
+  grid-column:2;
+  width:100%;
+  min-width:0;
+  padding:36px clamp(24px, 3.4vw, 56px) 72px;
+  overflow-x:clip;
+}
+.main__inner{
+  width:100%;
+  max-width:1120px;
+  margin:0 auto;
+}
+.content-area{
+  width:100%;
+  max-width:var(--content-max);
+  margin:0 auto;
+}
+.content-area__primary{ max-width:100%; }
+.toc-aside{
+  grid-column:3;
+  position:sticky;
+  top:28px;
+  right:auto;
+  width:var(--toc-w);
+  max-height:calc(100vh - 56px);
+  max-height:calc(100dvh - 56px);
+  padding-top:36px;
+  overflow:auto;
+  align-self:start;
+  z-index:5;
+  font-size:.8125rem;
+  line-height:1.6;
+}
+html[data-layout="top"] .toc-aside{
+  top:calc(var(--header-h) + 28px);
+  max-height:calc(100dvh - var(--header-h) - 56px);
+}
+
+/* ── Header ── */
+.site-header{
+  display:none;
+  position:sticky;
+  top:0;
+  z-index:60;
+  height:var(--header-h);
+  background:color-mix(in srgb, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+  border-bottom:var(--bw) solid var(--border);
+}
+html[data-layout="top"] .site-header{ display:block; }
+.site-header__inner{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  height:100%;
+  max-width:1200px;
+  margin:0 auto;
+  padding:0 16px;
+}
+.site-header__actions{
+  display:flex;
+  align-items:center;
+  gap:2px;
+  margin-left:auto;
+  flex:none;
+}
+/* Social links in the top bar. The sidebar footer keeps its own copy; the
+   header set is only needed when the top layout hides that sidebar. */
+.socials--header{
+  display:none;
+  align-items:center;
+  gap:0;
+  margin:0 4px 0 2px;
+  padding-right:6px;
+  border-right:var(--bw) solid var(--border);
+}
+html[data-layout="top"] .socials--header{ display:flex; }
+.socials--header .socials__link{
+  width:30px;
+  height:30px;
+  border-radius:8px;
+  color:var(--muted-2);
+}
+.socials--header .socials__link:hover{
+  color:var(--fg);
+  background:var(--bg-muted);
+}
+.socials--header .socials__link svg{ width:17px; height:17px; }
+.menu-btn{
+  display:none;
+  width:36px;height:36px;
+  place-items:center;
+  flex:0 0 36px;
+  border:0;border-radius:8px;
+  background:transparent;color:var(--muted);
+  cursor:pointer;
+}
+.menu-btn:hover{ background:var(--bg-muted); color:var(--fg); }
+.menu-btn svg{ width:19px; height:19px; }
+
+/* Header brand */
+.site-brand{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  flex:none;
+  min-width:0;
+  margin-right:4px;
+  color:var(--fg);
+  text-decoration:none;
+}
+.site-brand:hover{ color:var(--fg); text-decoration:none; }
+.site-brand .brand__avatar-wrap{ width:30px;height:30px;flex-basis:30px; }
+.site-brand .brand__avatar{ width:30px;height:30px; }
+.site-brand .brand__title{ font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap; }
+.site-brand .brand__motto{ display:none; }
+
+/* Top navigation */
+.topnav{ display:none; margin-left:12px; min-width:0; }
+html[data-layout="top"] .topnav{ display:block; }
+.topnav__list{
+  display:flex;
+  align-items:center;
+  gap:2px;
+  height:var(--header-h);
+  list-style:none;
+}
+.topnav__item{ position:relative; display:flex; align-items:center; }
+.topnav__link{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  height:36px;
+  padding:0 11px;
+  border:0;
+  border-radius:8px;
+  background:none;
+  color:var(--muted);
+  font-family:inherit;
+  font-size:14px;
+  font-weight:500;
+  line-height:1;
+  white-space:nowrap;
+  cursor:pointer;
+  text-decoration:none;
+}
+.topnav__link:hover,
+.topnav__item:hover > .topnav__link,
+.topnav__item.is-active > .topnav__link,
+.topnav__link.is-active{
+  color:var(--fg);
+  background:var(--bg-muted);
+  text-decoration:none;
+}
+.topnav__caret{
+  display:grid;place-items:center;
+  width:24px;height:32px;
+  margin-left:-7px;
+  border:0;border-radius:7px;
+  background:none;color:var(--muted);
+  cursor:pointer;
+}
+.topnav__caret:hover{ color:var(--fg); background:var(--bg-muted); }
+.topnav__item.is-open .topnav__caret svg,
+.topnav__item:hover .topnav__caret svg{ transform:rotate(180deg); }
+.topnav__caret svg{ transition:transform .18s; }
+.topnav__dropdown{
+  position:absolute;
+  top:calc(100% - 8px);
+  left:0;
+  min-width:210px;
+  padding:6px;
+  background:var(--bg);
+  border:var(--bw) solid var(--border);
+  border-radius:12px;
+  box-shadow:0 12px 34px rgba(0,0,0,.13);
+  z-index:80;
+}
+.topnav__item.is-open .topnav__dropdown{ display:block; }
+@media (hover:hover) and (pointer:fine){
+  .topnav__item--has-sub:hover .topnav__dropdown{ display:block; }
+}
+.topnav__item--has-sub::after{
+  content:"";
+  position:absolute;
+  left:0;right:0;top:100%;
+  height:10px;
+}
+.topnav__sub-link{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 11px;
+  border-radius:7px;
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.35;
+  text-decoration:none;
+}
+.topnav__sub-link:hover{ color:var(--fg); background:var(--bg-muted); text-decoration:none; }
+.topnav__sub-link.is-active{ color:var(--fg); font-weight:600; background:color-mix(in srgb, var(--accent) 9%, transparent); }
+/* Nav emoji: fixed box so labels line up whether or not an item has an icon.
+   `width` needs a non-inline display to take effect (the old inline span
+   silently ignored it), and 20px matches .side-nav__icon. */
+.topnav__icon,
+.topnav__sub-icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:20px;
+  flex:0 0 20px;
+  font-size:14px;
+}/* Narrow top bar (still above the 960px cut-off): drop the emoji so the labels
+   keep fitting between the brand and the header actions. */
+@media (max-width:1100px){
+  html[data-layout="top"] .topnav__icon{ display:none; }
+}
+
+/* Header search: icon-only trigger for the global search overlay. */
+.header-search{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:36px;
+  height:36px;
+  padding:0;
+  border:0;
+  border-radius:8px;
+  background:none;
+  color:var(--muted);
+  font-family:inherit;
+  cursor:pointer;
+  text-decoration:none;
+}
+.header-search:hover{ color:var(--fg); background:var(--bg-muted); text-decoration:none; }
+.header-search svg{ width:18px;height:18px; }
+
+/* ── Search overlay (header search / "/" / Ctrl·Cmd+K) ── */
+.search-overlay{
+  position:fixed;
+  inset:0;
+  z-index:200;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  padding:max(12vh, 72px) 16px 24px;
+}
+.search-overlay[hidden]{ display:none; }
+.search-overlay__scrim{
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(2px);
+  backdrop-filter:blur(2px);
+}
+.search-overlay__panel{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  width:min(560px, 100%);
+  max-height:min(70vh, 640px);
+  background:var(--bg);
+  border:var(--bw) solid var(--border);
+  border-radius:14px;
+  box-shadow:0 24px 70px rgba(0,0,0,.24);
+  overflow:hidden;
+  animation:search-overlay-in .16s ease-out;
+}
+@keyframes search-overlay-in{
+  from{ opacity:0; transform:translateY(-6px) scale(.99); }
+  to{ opacity:1; transform:none; }
+}
+.search-overlay__bar{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:54px;
+  padding:0 14px 0 16px;
+  border-bottom:var(--bw) solid var(--border);
+  color:var(--muted);
+  flex:none;
+}
+.search-overlay__icon{ width:18px; height:18px; flex:none; color:var(--muted-2); }
+.search-overlay__input{
+  flex:1;
+  min-width:0;
+  height:52px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--fg);
+  font:inherit;
+  font-size:16px;
+  outline:none;
+}
+.search-overlay__input::placeholder{ color:var(--muted-2); }
+.search-overlay__input::-webkit-search-cancel-button{ display:none; }
+.search-overlay__close{
+  display:grid;
+  place-items:center;
+  width:28px; height:28px;
+  flex:none;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:var(--muted-2);
+  font-family:inherit;
+  font-size:13px;
+  line-height:1;
+  cursor:pointer;
+}
+.search-overlay__close:hover{ color:var(--fg); background:var(--bg-muted); }
+.search-overlay__results{
+  flex:1 1 auto;
+  min-height:0;
+  padding:6px;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.search-overlay__results[hidden]{ display:none; }
+.search-overlay .search__hit{
+  display:flex;
+  flex-direction:column;
+  padding:10px 12px;
+  border:1px solid transparent;
+  border-radius:8px;
+}
+.search-overlay .search__hit:hover,
+.search-overlay .search__hit.is-active{
+  background:var(--bg-muted);
+  border-color:transparent;
+}
+.search-overlay .search__hit-title{ font-size:.9375rem; font-weight:600; }
+.search-overlay .search__hit-desc{ font-size:.8125rem; margin-top:3px; }
+.search-overlay .search__hit-url{ display:none; }
+.search-overlay .search__empty{ padding:28px 18px; }
+.search-overlay__foot{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex:none;
+  padding:9px 14px;
+  border-top:var(--bw) solid var(--border);
+  color:var(--muted-2);
+  font-size:.6875rem;
+}
+.search-overlay__hint{ display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+.search-overlay__hint kbd{
+  font-family:var(--font-code);
+  font-size:.625rem;
+  line-height:1;
+  padding:3px 5px;
+  border:var(--bw) solid var(--border);
+  border-bottom-width:2px;
+  border-radius:4px;
+  background:var(--bg-muted);
+  color:var(--muted-2);
+}
+.search-overlay__all{ color:var(--muted); text-decoration:none; white-space:nowrap; }
+.search-overlay__all:hover{ color:var(--fg); text-decoration:underline; text-underline-offset:3px; }
+body.is-search-open{ overflow:hidden; }
+
+/* ── Brand block (sidebar) ── */
+.brand{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:10px;
+  padding:0 6px;
+  margin:0 0 16px;
+  text-align:left;
+  flex-shrink:0;
+  color:var(--fg);
+  text-decoration:none;
+}
+.brand:hover{ color:var(--fg); text-decoration:none; }
+.brand__avatar-wrap{
+  position:relative;
+  display:block;
+  width:34px;height:34px;
+  flex:0 0 34px;
+  border-radius:50%;
+  box-shadow:0 0 0 2px var(--bg), 0 0 0 3px var(--border);
+}
+.brand__avatar{
+  width:34px;height:34px;
+  border-radius:50%;
+  border:0;
+  object-fit:cover;
+  background:var(--bg-muted);
+  box-shadow:none;
+}
+.brand__avatar--placeholder{
+  display:grid;
+  place-items:center;
+  font-size:13px;
+  font-weight:700;
+  color:var(--accent-fg);
+  background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 32%, #f0abfc));
+}
+.brand__avatar--img{ position:absolute; inset:0; }
+.brand__text{ display:flex; flex-direction:column; min-width:0; gap:1px; }
+.brand__title{
+  font-size:16px;
+  font-weight:650;
+  letter-spacing:-.015em;
+  line-height:1.3;
+  color:var(--fg);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.brand__motto{
+  font-size:11.5px;
+  font-style:normal;
+  font-weight:400;
+  letter-spacing:.01em;
+  color:var(--muted);
+  line-height:1.45;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:190px;
+}
+
+/* ── Sidebar navigation ── */
+.side-nav{ flex:none; margin:0; }
+.side-nav__list{ list-style:none; display:flex; flex-direction:column; gap:1px; }
+.side-nav__item{ min-width:0; }
+.side-nav__link{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  width:100%;
+  height:38px;
+  padding:0 10px;
+  border:0;
+  border-radius:8px;
+  background:none;
+  color:var(--muted);
+  font-size:14.5px;
+  font-weight:400;
+  line-height:1.35;
+  text-align:left;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.side-nav__link:hover{ color:var(--fg); background:var(--bg-muted); text-decoration:none; }
+.side-nav__link.is-active{
+  color:var(--fg);
+  background:var(--bg-muted);
+  font-weight:550;
+  text-decoration:none;
+}
+.side-nav__icon{
+  display:grid;
+  place-items:center;
+  width:20px;
+  flex:0 0 20px;
+  font-size:15px;
+  line-height:1;
+}
+.side-nav__label{ min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.side-nav__group-head{ display:flex; align-items:center; }
+.side-nav__group-head > .side-nav__link{ flex:1 1 auto; width:auto; }
+.side-nav__group-btn{ font-family:inherit; }
+.side-nav__group-toggle{
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:38px;
+  flex:0 0 32px;
+  border:0;
+  border-radius:8px;
+  background:none;
+  color:var(--muted-2);
+  cursor:pointer;
+}
+.side-nav__group-toggle:hover{ color:var(--fg); background:var(--bg-muted); }
+.side-nav__group-toggle svg{ transition:transform .18s; }
+.side-nav__group.is-open .side-nav__group-toggle svg{ transform:rotate(180deg); }
+.side-nav__sub{
+  list-style:none;
+  display:none;
+  margin:1px 0 3px 19px;
+  padding-left:10px;
+  border-left:var(--bw) solid var(--border);
+}
+.side-nav__group.is-open > .side-nav__sub{ display:flex; flex-direction:column; gap:1px; }
+.side-nav__sub[hidden]{ display:none; }
+.side-nav__link--sub{ height:34px; font-size:14px; }
+
+/* Wiki project pages: sidebar order is brand → project tree.
+   The global site nav is hidden whenever a project tree is present, on
+   desktop and in the mobile drawer (both layouts), so the menu mirrors the
+   PC wiki sidebar instead of repeating the site navigation. */
+.sidebar__panel:has(.wiki-side-nav) .side-nav{ display:none; }
+
+/* ── Sidebar footer ── */
+.sidebar__footer{
+  margin-top:auto;
+  padding-top:14px;
+  border-top:var(--bw) solid var(--border);
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  flex-shrink:0;
+}
+.sidebar__footer .year-progress{ height:2px; border:0; border-radius:2px; margin:2px 4px 0; background:var(--border); overflow:visible; }
+.sidebar__footer .year-progress__bar{ height:100%; border-radius:2px; background:var(--fg); }
+.sidebar__footer .socials{ justify-content:flex-start; gap:2px; }
+.sidebar__footer .socials__link{ width:32px;height:32px;border-radius:8px;color:var(--muted); }
+.sidebar__footer .socials__link:hover{ color:var(--fg); background:var(--bg-muted); }
+
+/* Social links + search trigger share one row in the sidebar footer; the
+   icon-only search button sits on the right and matches the social size. */
+.sidebar__meta{ display:flex; align-items:center; gap:4px; }
+.sidebar__meta .socials{ flex:1 1 auto; min-width:0; }
+.search-trigger{ margin-left:auto; flex:none; }
+.search-trigger .icon-btn{ width:32px; height:32px; border-radius:8px; color:var(--muted); }
+.search-trigger .icon-btn:hover{ color:var(--fg); background:var(--bg-muted); }
+.search-trigger .icon-btn svg{ width:18px; height:18px; }
+.footer__actions{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:nowrap; }
+.footer__hint{ font-size:12px; color:var(--muted-2); white-space:nowrap; }
+
+/* ── Theme / settings controls ── */
+.site-controls{ display:flex; align-items:center; gap:2px; flex:none; }
+.site-controls .icon-btn,
+.settings-toggle{
+  width:36px;height:36px;
+  border-radius:8px;
+  border:0;
+  background:transparent;
+  color:var(--muted);
+}
+.site-controls .icon-btn:hover{ color:var(--fg); background:var(--bg-muted); }
+.site-controls .icon-btn svg{ width:18px;height:18px; }
+.settings-wrap{ position:relative; }
+.settings-panel{
+  position:absolute;
+  bottom:calc(100% + 10px);
+  right:0;
+  width:252px;
+  padding:14px;
+  background:var(--bg);
+  border:var(--bw) solid var(--border);
+  border-radius:14px;
+  box-shadow:0 16px 44px rgba(0,0,0,.16);
+  z-index:120;
+}
+.site-header .settings-panel{
+  top:calc(100% + 10px);
+  bottom:auto;
+  right:0;
+}
+.settings-panel[hidden]{ display:none !important; }
+.settings-panel__row{ margin-bottom:14px; }
+.settings-panel__row--last{ margin-bottom:0; }
+.settings-panel__label{
+  display:block;
+  margin-bottom:7px;
+  font-size:12px;
+  font-weight:500;
+  color:var(--muted);
+  letter-spacing:.01em;
+}
+.seg{
+  display:flex;
+  gap:2px;
+  padding:3px;
+  border-radius:8px;
+  background:var(--bg-muted);
+}
+.seg__btn{
+  flex:1 1 0;
+  height:28px;
+  border:0;
+  border-radius:6px;
+  background:none;
+  color:var(--muted);
+  font:inherit;
+  font-size:13px;
+  cursor:pointer;
+}
+.seg__btn:hover{ color:var(--fg); }
+.seg__btn.is-active{
+  background:var(--bg);
+  color:var(--fg);
+  box-shadow:0 1px 3px rgba(0,0,0,.10);
+  font-weight:550;
+}
+.settings-palettes{ display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+.settings-palettes .palette__option{
+  padding:6px 7px;
+  border-radius:7px;
+  border:1px solid transparent;
+  font-size:12.5px;
+}
+.settings-palettes .palette__option.is-active{
+  background:var(--bg-muted);
+  border-color:var(--border);
+  color:var(--fg);
+}
+/* The custom swatch is a label wrapping an invisible native colour input:
+   clicking anywhere on "Custom" opens the picker and previews live. */
+.settings-palettes .palette__option--custom{ position:relative; }
+.palette__color-input{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  padding:0;
+  margin:0;
+  border:0;
+  opacity:0;
+  cursor:pointer;
+}
+.settings-palettes .palette__option--custom:focus-within{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+.palette__dot{
+  width:13px;height:13px;
+  border-radius:50%;
+  flex:0 0 13px;
+  border:1px solid rgba(0,0,0,.08);
+}
+.settings-select{
+  width:100%;
+  height:34px;
+  padding:0 9px;
+  border:var(--bw) solid var(--border);
+  border-radius:8px;
+  background:var(--bg);
+  color:var(--fg);
+  font:inherit;
+  font-size:13px;
+}
+.settings-langs{ display:flex; flex-wrap:wrap; gap:4px; }
+.settings-lang{
+  padding:5px 10px;
+  border-radius:999px;
+  border:var(--bw) solid var(--border);
+  color:var(--muted);
+  font-size:12.5px;
+  line-height:1.3;
+  text-decoration:none;
+}
+.settings-lang:hover{ color:var(--fg); background:var(--bg-muted); text-decoration:none; }
+.settings-lang.is-active{ color:var(--fg); background:var(--bg-muted); font-weight:600; }
+
+/* ── Reading / list typography tuned to the prototype ── */
+.page-header{
+  max-width:100%;
+  margin:0 auto 30px;
+  padding-bottom:0;
+  border-bottom:0;
+}
+.page-header h1{
+  font-size:clamp(1.75rem, 3.6vw, 2.5rem);
+  font-weight:650;
+  letter-spacing:-.025em;
+  line-height:1.2;
+}
+.page-header p{ margin-top:10px; font-size:.9375rem; line-height:1.65; }
+.post-list{ max-width:100%; }
+.post-card{
+  padding:26px 16px;
+  margin:0 -16px;
+  border:0;
+  border-radius:14px;
+  background:transparent;
+  transition:background .18s;
+}
+.post-card + .post-card::before{
+  content:"";
+  position:absolute;
+  top:0;left:16px;right:16px;
+  border-top:var(--bw) solid var(--border);
+}
+.post-card:hover{ background:var(--bg-muted); }
+.post-card__title{ font-size:1.1875rem; font-weight:600; letter-spacing:-.01em; margin-bottom:6px; }
+.post-card__summary{ font-size:.9375rem; line-height:1.7; margin-bottom:12px; color:var(--muted); }
+.post-card__meta{ font-size:.8125rem; }
+.post-card__time{ color:var(--muted); }
+.tag,
+.tag--category{
+  background:var(--bg-muted) !important;
+  border-color:transparent !important;
+  color:var(--muted) !important;
+  border-radius:999px !important;
+  font-size:.6875rem !important;
+  font-weight:500 !important;
+  letter-spacing:0 !important;
+  text-transform:none !important;
+  padding:2px 8px !important;
+}
+.tag + .tag{ margin-left:0; }
+.article__header{ border-bottom:0; padding:8px 0 22px; }
+.article__title{ font-size:clamp(1.75rem, 3.4vw, 2.35rem); font-weight:650; letter-spacing:-.025em; line-height:1.22; }
+.article__content{ font-size:1.0625rem; line-height:1.9; letter-spacing:0; }
+.article__content h2{ border-bottom:0; padding-bottom:0; font-size:1.4rem; letter-spacing:-.015em; margin-top:2em; }
+.article__content h3{ font-size:1.15rem; margin-top:1.7em; }
+.article__content p{ margin:1em 0; }
+.article__content blockquote:not([class*="markdown-alert-"]){
+  border-left:3px solid var(--accent);
+  padding:2px 0 2px 18px;
+  color:var(--muted);
+  font-style:normal;
+}
+.toc-aside{ font-size:13px; }
+.toc__title{ font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--muted); margin-bottom:8px; }
+.toc__list a{ border-left:2px solid var(--border); border-radius:0; padding:5px 12px; }
+.toc__list a.is-active{ border-left-color:var(--accent); font-weight:500; }
+.site-footer{ border-top:var(--bw) solid var(--border); }
+
+/* Icon buttons used by older markup */
+.icon-btn{ border-radius:8px; }
+.icon-btn:hover{ background:var(--bg-muted); color:var(--fg); }
+
+/* ── Responsive ── */
+@media (min-width:961px){
+  .site-header{ display:none; }
+  html[data-layout="top"] .site-header{ display:block; }
+  .menu-btn{ display:none; }
+  html[data-layout="side"] .sidebar{ display:flex; }
+  html[data-layout="top"] .sidebar{ display:none; }
+
+  /* Top layout + wiki project: keep the project tree as a left column.
+     The top bar already carries brand/nav/search, so only the tree is shown.
+     Narrower tree/TOC rails and tighter main padding leave the same 760px
+     reading measure as blog pages inside the 1200px shell. */
+  html[data-layout="top"]:has(.wiki-side-nav){
+    --sidebar-w:230px;
+    --toc-w:170px;
+  }
+  html[data-layout="top"] .shell:has(.wiki-side-nav){
+    grid-template-columns:var(--sidebar-w) minmax(0,1fr) var(--toc-w);
+  }
+  html[data-layout="top"] .sidebar:has(.wiki-side-nav){
+    display:flex;
+    position:sticky;
+    top:var(--header-h);
+    height:calc(100dvh - var(--header-h));
+    padding:24px 14px 18px;
+  }
+  html[data-layout="top"] .sidebar:has(.wiki-side-nav) .brand,
+  html[data-layout="top"] .sidebar:has(.wiki-side-nav) .side-nav,
+  html[data-layout="top"] .sidebar:has(.wiki-side-nav) .search,
+  html[data-layout="top"] .sidebar:has(.wiki-side-nav) .sidebar__footer{
+    display:none;
+  }
+  /* The top bar already links back to Wiki, so the tree can use that space
+     for the project name and long document titles. */
+  html[data-layout="top"] .wiki-side-nav__back{ display:none; }
+  html[data-layout="top"] .wiki-side-nav__item a{ padding-right:4px; }
+  html[data-layout="top"] .shell:has(.wiki-side-nav) .main{
+    grid-column:2;
+    padding-left:18px;
+    padding-right:18px;
+  }
+  html[data-layout="top"] .shell:has(.wiki-side-nav) .toc-aside{ grid-column:3; }
+}
+/* Listing pages keep the same main column as article pages. Article pages
+   reserve a right rail for the TOC; without it, lists used to stretch into
+   that space and ended up wider than the detail column. */
+@media (min-width:1024px){
+  html[data-layout="side"] .shell:not(:has(.toc-aside)):has(.post-list),
+  html[data-layout="side"] .shell:not(:has(.toc-aside)):has(.archive-wrap),
+  html[data-layout="side"] .shell:not(:has(.toc-aside)):has(.wiki-grid),
+  html[data-layout="side"] .shell:not(:has(.toc-aside)):has(.cat-dir),
+  html[data-layout="side"] .shell:not(:has(.toc-aside)):has(.term-cloud){
+    grid-template-columns:var(--sidebar-w) minmax(0,1fr) var(--toc-w);
+  }
+  html[data-layout="top"] .shell:not(:has(.toc-aside)):has(.post-list),
+  html[data-layout="top"] .shell:not(:has(.toc-aside)):has(.archive-wrap),
+  html[data-layout="top"] .shell:not(:has(.toc-aside)):has(.wiki-grid),
+  html[data-layout="top"] .shell:not(:has(.toc-aside)):has(.cat-dir),
+  html[data-layout="top"] .shell:not(:has(.toc-aside)):has(.term-cloud){
+    grid-template-columns:minmax(0,1fr) var(--toc-w);
+  }
+  /* Wiki project overview pages have no TOC, but keep the same empty right
+     rail as wiki articles so the reading column never shifts between them. */
+  html[data-layout="side"] .shell:has(.wiki-side-nav):not(:has(.toc-aside)){
+    grid-template-columns:var(--sidebar-w) minmax(0,1fr) var(--toc-w);
+  }
+}
+/* Cap listing content to the article reading measure so the list and the
+   detail body share exactly the same left/right edges. Keep this above the
+   mobile breakpoint so top-layout lists also match at 961-1023px. */
+@media (min-width:961px){
+  .main__inner:has(.post-list),
+  .main__inner:has(.archive-wrap),
+  .main__inner:has(.wiki-grid),
+  .main__inner:has(.cat-dir),
+  .main__inner:has(.term-cloud){
+    max-width:var(--content-max);
+  }
+}
+@media (max-width:1279px){
+  :root{ --sidebar-w:252px; --toc-w:200px; }
+  .shell{ grid-template-columns:var(--sidebar-w) minmax(0,1fr) var(--toc-w); }
+  html[data-layout="top"] .shell{ grid-template-columns:minmax(0,1fr) var(--toc-w); }
+}
+@media (max-width:1023px){
+  .toc-aside{ display:none !important; }
+  html[data-layout="top"] .shell,
+  html[data-layout="side"] .shell{ grid-template-columns:var(--sidebar-w) minmax(0,1fr); }
+  html[data-layout="top"] .shell{ grid-template-columns:minmax(0,1fr); }
+  /* Top layout wiki: the left tree stays, only the article TOC disappears. */
+  html[data-layout="top"] .shell:has(.wiki-side-nav){ grid-template-columns:var(--sidebar-w) minmax(0,1fr); }
+}
+@media (min-width:961px) and (max-width:1023px){
+  /* With the TOC hidden, trim the wiki rail and main gutter so the reading
+     measure still matches the 760px used by blog pages. */
+  html[data-layout="top"]:has(.wiki-side-nav){
+    --sidebar-w:200px;
+    --toc-w:190px;
+  }
+  html[data-layout="top"] .shell:has(.wiki-side-nav) .main{
+    padding-left:16px;
+    padding-right:16px;
+  }
+  html[data-layout="top"] .wiki-side-nav__title{ font-size:0.8125rem; }
+  /* The narrower tree wraps long document names instead of clipping them. */
+  html[data-layout="top"] .wiki-side-nav__item-title,
+  html[data-layout="top"] .wiki-group__title{
+    white-space:normal;
+    overflow:visible;
+    text-overflow:clip;
+    line-height:1.35;
+  }
+}
+@media (max-width:960px){
+  html{ scroll-padding-top:calc(var(--header-h) + 12px); }
+  .site-header{ display:block; }
+  html[data-layout="side"] .site-header{ display:block; }
+  .menu-btn{ display:grid; }
+  .topnav{ display:none !important; }
+  .shell,
+  html[data-layout="side"] .shell,
+  html[data-layout="top"] .shell{
+    display:block;
+    width:100%;
+    max-width:100%;
+    min-height:0;
+    overflow-x:clip;
+  }
+  .sidebar{
+    display:flex;
+    position:fixed;
+    inset:0 auto 0 0;
+    width:min(86vw, 320px);
+    height:100vh;
+    height:100dvh;
+    padding:20px 14px 14px;
+    margin:0;
+    border-right:var(--bw) solid var(--border);
+    background:var(--bg);
+    box-shadow:0 22px 60px rgba(0,0,0,.22);
+    transform:translateX(-102%);
+    transition:transform .24s ease;
+    z-index:80;
+    overflow:hidden;
+  }
+  /* Desktop hides the sidebar in top layout; the mobile drawer must override it.
+     Keep this rule display-only so it cannot outrank the open state below. */
+  html[data-layout="top"] .sidebar{ display:flex; }
+  .sidebar.is-collapsed{ transform:translateX(-102%); }
+  .sidebar:not(.is-collapsed){ transform:none; }
+  .sidebar__panel{
+    display:flex !important;
+    overflow:hidden;
+    height:100%;
+    padding:0 4px 10px 0;
+  }
+  .sidebar:not(.is-collapsed){ z-index:80; }
+  .drawer-backdrop{ z-index:70; }
+  .main,
+  html[data-layout="side"] .main,
+  html[data-layout="top"] .main{
+    grid-column:auto;
+    width:100%;
+    max-width:100%;
+    padding:24px 20px 48px;
+  }
+  .main__inner{ max-width:none; }
+  .content-area{ max-width:100%; }
+  .site-header__inner{ padding:0 12px; gap:4px; }
+  .site-brand .brand__motto{ display:none; }
+  .site-header__actions .settings-panel{ width:min(280px, calc(100vw - 24px)); }
+  .post-card{ margin:0 -8px; padding:22px 8px; }
+  .post-card + .post-card::before{ left:8px; right:8px; }
+}
+@media (max-width:640px){
+  .search-overlay{ padding:8vh 12px 12px; }
+  .search-overlay__panel{ max-height:calc(100dvh - 16vh - 24px); }
+  .search-overlay__foot{ padding:8px 12px; }
+  .search-overlay__hint{ display:none; }
+  .site-brand .brand__title{ max-width:38vw; overflow:hidden; text-overflow:ellipsis; }
+  .main, html[data-layout="side"] .main, html[data-layout="top"] .main{ padding:20px 16px 40px; }
+  .page-header h1{ font-size:1.625rem; }
+  .post-card__title{ font-size:1.0625rem; }
+}
+@media (max-width:430px){
+  /* Keep the top bar on one line: the drawer footer still carries every
+     social link, so the header shows the first two as quick shortcuts. */
+  .site-header__inner{ padding:0 10px; }
+  .site-header__actions{ gap:0; }
+  .socials--header{ margin-right:2px; padding-right:4px; }
+  .socials--header .socials__link{ width:26px; height:26px; }
+  .socials--header .socials__link:nth-child(n+3){ display:none; }
+}
+@media (max-width:374px){
+  /* Very narrow phones: reclaim the bar for brand + search + settings. */
+  html[data-layout="top"] .socials--header{ display:none; }
+}
+@media (prefers-reduced-motion:reduce){
+  .sidebar{ transition:none; }
+  .skip-link{ transition:none; }
+}
+
+/* Top layout: mobile keeps the wiki tree in the article; desktop moves it
+   into the left column (see the 961px block above). */
+html[data-layout="top"] .wiki-mobile{ display:block; }
+@media (min-width:1024px){
+  html[data-layout="top"] .wiki-mobile{ max-width:var(--content-max); }
+}
+@media (min-width:961px){
+  /* Both desktop layouts show the wiki tree in the left column, so the
+     collapsible in-article copy is only for phones / tablets in the drawer. */
+  html[data-layout="side"] .wiki-mobile,
+  html[data-layout="top"] .wiki-mobile{ display:none; }
+}

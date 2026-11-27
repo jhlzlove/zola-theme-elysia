@@ -67,11 +67,11 @@
   {% for page in pinned_all %}
     <article class="post-card" data-pinned="true">
       <div class="post-card__top">
-        <span class="post-card__pin" title="置顶">
+        <span class="post-card__pin" title="{{ trans(key="article_pinned", lang=cur_lang) }}">
           {{ <icon name="pin"/> }}
-          置顶
+          {{ trans(key="article_pinned", lang=cur_lang) }}
         </span>
-        {% if page.extra.encrypted %}<span class="post-card__lock" title="加密">{{ <icon name="lock" width="14" height="14"/> }} 加密</span>{% endif %}
+        {% if page.extra.encrypted %}<span class="post-card__lock" title="{{ trans(key="article_encrypted", lang=cur_lang) }}">{{ <icon name="lock" width="14" height="14"/> }} {{ trans(key="article_encrypted", lang=cur_lang) }}</span>{% endif %}
       </div>
       <h2 class="post-card__title"><a href="{{ page.permalink | safe }}">{{ page.title }}</a></h2>
       {% set sum = page.summary | default(value="", boolean=true) %}
@@ -94,7 +94,7 @@
         <time class="post-card__time" datetime="{{ page.date | date(format="%Y-%m-%d") }}">
           {{ <icon name="clock" width="14" height="14"/> }}
           {{ page.date | date(format="%Y-%m-%d") }}
-          {% if config.extra.features.show_reading_time and page.reading_time %}· {{ page.reading_time }} min{% endif %}
+          {% if config.extra.features.show_reading_time and page.reading_time %}· {{ page.reading_time }}{{ trans(key="reading_time_minutes", lang=cur_lang) }}{% endif %}
         </time>
       </div>
     </article>
@@ -110,7 +110,7 @@
   <article class="post-card">
     {% if page.extra.encrypted %}
     <div class="post-card__top">
-      <span class="post-card__lock" title="加密">{{ <icon name="lock" width="14" height="14"/> }} 加密</span>
+      <span class="post-card__lock" title="{{ trans(key="article_encrypted", lang=cur_lang) }}">{{ <icon name="lock" width="14" height="14"/> }} {{ trans(key="article_encrypted", lang=cur_lang) }}</span>
     </div>
     {% endif %}
     <h2 class="post-card__title"><a href="{{ page.permalink | safe }}">{{ page.title }}</a></h2>
@@ -132,14 +132,14 @@
         {% endif %}
       </div>
       <time class="post-card__time" datetime="{{ page.date | date(format="%Y-%m-%d") }}">
-        {{ page.date | date(format="%Y年%m月%d日") }}
-        {% if config.extra.features.show_reading_time and page.reading_time %}· {{ page.reading_time }} min{% endif %}
+        {{ page.date | date(format=trans(key="date_format", lang=cur_lang)) }}
+        {% if config.extra.features.show_reading_time and page.reading_time %}· {{ page.reading_time }}{{ trans(key="reading_time_minutes", lang=cur_lang) }}{% endif %}
       </time>
     </div>
   </article>
 {% else %}
   <div class="notice" style="text-align:center;padding:28px">
-    <p class="muted">还没有内容，去 <code>content/</code> 创建你的第一篇文章吧。</p>
+    <p class="muted">{{ trans(key="list_empty", lang=cur_lang) }}</p>
   </div>
 {% endfor %}
 </div>
@@ -147,7 +147,7 @@
 {# ── Infinite pagination + fallback pagination — 单页时不显示，避免大黑圆 1 的 bug #}
 {% if paginator and paginator.number_pagers > 1 %}
   <div class="pagination" id="pagination" data-next="{{ paginator.next | default(value="") | safe }}" data-current="{{ paginator.current_index }}" data-total="{{ paginator.number_pagers }}">
-    {% if paginator.previous %}<a href="{{ paginator.previous | safe }}">‹ 上一页</a>{% endif %}
+    {% if paginator.previous %}<a href="{{ paginator.previous | safe }}">{{ trans(key="prev_page", lang=cur_lang) }}</a>{% endif %}
     {% for i in range(start=1, end=paginator.number_pagers+1) %}
       {% if i == paginator.current_index %}
         <span class="is-active">{{ i }}</span>
@@ -155,18 +155,18 @@
         <a href="{{ paginator.base_url | safe }}{% if i != 1 %}page/{{ i }}/{% endif %}">{{ i }}</a>
       {% endif %}
     {% endfor %}
-    {% if paginator.next %}<a href="{{ paginator.next | safe }}">下一页 ›</a>{% endif %}
+    {% if paginator.next %}<a href="{{ paginator.next | safe }}">{{ trans(key="next_page", lang=cur_lang) }}</a>{% endif %}
   </div>
   <div class="infinite-loader" id="infiniteLoader">
     <div class="infinite-loader__spinner" aria-hidden="true"></div>
-    <span class="sr-only">加载中</span>
+    <span class="sr-only">{{ trans(key="loading", lang=cur_lang) }}</span>
   </div>
   <div class="sentinel" id="sentinel" aria-hidden="true"></div>
 {% endif %}
 
 {# Also handle section without paginator but many pages — show simple pager #}
 {% if not paginator and section.pages | length > 12 %}
-  <div class="muted" style="text-align:center;margin-top:18px;font-size:0.8125rem">共 {{ section.pages | length }} 篇文章 · 建议在 _index.md 中设置 paginate_by 以启用分页</div>
+  <div class="muted" style="text-align:center;margin-top:18px;font-size:0.8125rem">{{ section.pages | length }}{{ trans(key="pagination_hint_suffix", lang=cur_lang) }}</div>
 {% endif %}
 
 {% endblock content %}

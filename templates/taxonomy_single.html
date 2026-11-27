@@ -13,14 +13,14 @@
 <div class="page-header">
   <p style="font-size:0.8125rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">{{ taxonomy.name }}</p>
   <h1>{% if taxonomy.name == "categories" %}<span style="text-transform:uppercase">{{ term.name }}</span>{% else %}<span style="text-transform:lowercase">{{ term.name }}</span>{% endif %}</h1>
-  <p>共 {{ blog_term | length }} 篇文章 · 已过滤 wiki</p>
+  <p>{{ blog_term | length }}{{ trans(key="taxonomy_filtered_suffix", lang=cur_lang) }}</p>
 </div>
 
 <div class="post-list" id="postList">
 {% for page in blog_term %}
   <article class="post-card">
     <div class="post-card__top">
-      {% if page.extra.sticky %}<span class="post-card__pin">置顶</span>{% endif %}
+      {% if page.extra.sticky %}<span class="post-card__pin">{{ trans(key="article_pinned", lang=cur_lang) }}</span>{% endif %}
       <span>{{ page.date | date(format="%Y-%m-%d") }}</span>
     </div>
     <h2 class="post-card__title"><a href="{{ page.permalink | safe }}">{{ page.title }}</a></h2>

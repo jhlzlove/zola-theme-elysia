@@ -87,38 +87,61 @@ police = ""
 moe = ""
 ```
 
+- `layout`：默认导航布局。`side` 为左侧栏（1440px 阅读容器，侧栏属于内容容器而不是视口），`top` 为顶部栏（1200px 容器）。访客可在「设置」面板中临时切换，选择保存在本地。
 - `avatar`：头像路径（`static/` 下）。
-- `site_motto`：侧边栏标语。
+- `site_motto`：品牌旁的标语。
 - `footer.text`：页脚，支持 Markdown，可嵌入 HTML / 脚本；留空则不显示页脚文本行。
-- `footer.icp` / `footer.police` / `footer.moe`：备案信息，分别对应 ICP、公安、萌 ICP，留空不显示。其中萌 ICP 只需填写萌号数字（如 `2026xxxx`），主题会自动拼接"萌 ICP 备案 X 号"并链接到查询页。
+- `footer.icp` / `footer.police` / `footer.moe`：备案信息，分别对应 ICP、公安、萌 ICP，留空不显示。
 
 ## 导航与多语言
 
-菜单名称支持 `name` / `name_key` 双模式（与 `[extra.features].i18n` 开关正交，均可用）：
+菜单写在 `[[extra.nav]]` 中，顶层项可带 `children` 子项；省略 `url` 的顶层项只作为分组（桌面端为下拉，侧栏与移动抽屉中为可折叠分组）。菜单名称支持 `name` / `name_key` 双模式（与 `[extra.features].i18n` 开关正交，均可用）：
 
 ```toml
 # 模式一：直接写名称，零 translations 维护成本
-[[extra.menus]]
+[[extra.nav]]
 name = "博客"
 url = "/"
 icon = "✍️"
 
 # 模式二：经 translations 翻译（多语言站点推荐）
-[[extra.menus]]
+[[extra.nav]]
 name_key = "menu_wiki"
 url = "/wiki/"
 icon = "📚"
+children_from = "wiki"   # 子项自动从 content/wiki 读取
+
+# 纯分组：不写 url，只展开 children
+[[extra.nav]]
+name_key = "menu_more"
+icon = "⋯"
+children = [
+  { name_key = "menu_heatmap", url = "/heatmap/", icon = "🔥" },
+  { name_key = "menu_resume", url = "/resume/", icon = "📄" },
+]
 
 [translations]
 menu_wiki = "Wiki"
+menu_more = "更多"
+menu_heatmap = "热力图"
+menu_resume = "简历"
 
 [languages.en.translations]
 menu_wiki = "Wiki"
+menu_more = "More"
+menu_heatmap = "Heatmap"
+menu_resume = "Resume"
 ```
 
 - 只写 `name`：直接显示；只写 `name_key`：经 `trans(key, lang=cur_lang)` 翻译，需在 `[translations]` 与各 `[languages.<code>.translations]` 中同时存在；两者都写时 `name` 优先。
-- `url` 使用不带语言前缀的路径（如 `/wiki/`），模板按 `cur_lang` 自动加前缀。
-- 语言切换器（侧栏地球图标）仅在 `[extra.features].i18n = true`（默认）**且**配置了 `config.languages` 时显示，按 `default_language + config.languages` 动态渲染；`i18n = false` 则整个隐藏。单语言用户可直接 `i18n = false` + 全用 `name`，并删除 `[languages.en]` 与 `*.en.md`。
+- `url` 使用不带语言前缀的路径（如 `/wiki/`），模板按 `cur_lang` 自动加前缀；`http(s)`、`mailto:`、`tel:`、`#` 原样输出。
+- `children` 支持一级子项，子项同样支持 `name` / `name_key` / `url` / `icon`。当前页面命中子项时，父级会自动高亮并展开。
+- `children_from = "wiki"`：该组的子项改为**从 `content/wiki/` 顶层项目自动生成**，新增 wiki 项目时不必再改菜单或加翻译。规则：
+  - 顺序取各项目 `_index.md` 的 `weight`（未写则排在其后）；
+  - 只列当前语言存在 `_index.<lang>.md` 的项目，所以英文菜单天然只出现已翻译的项目；
+  - 项目的 `_index.md` 里写 `[extra] nav = false` 可从菜单排除，`nav_title` 覆盖显示名，`nav_icon` 加图标；
+  - 同时写了 `children` 时以 `children_from` 为准。
+- 布局、配色、字体与语言切换器都在「设置」面板中（滑块图标）；语言切换器仅在 `[extra.features].i18n = true`（默认）**且**配置了 `config.languages` 时显示。单语言用户可直接 `i18n = false` + 全用 `name`，并删除 `[languages.en]` 与 `*.en.md`。
 
 ## 社交链接
 
@@ -146,16 +169,27 @@ head = [
 ]
 
 [extra.style]
-default_palette = "default" # default | lime | orange | violet
+# 默认导航布局："side"（侧栏，默认）| "top"（顶部栏）
+layout = "side"
+default_palette = "default" # default | lime | orange | violet | custom
+default_font = "wenkai"
 font_base_size = "16px"
 font_body_size = "16px"
 font_code_size = "14px"
 font_body_family = ["LXGW WenKai Screen", "Inter", "system-ui", "sans-serif"]
 font_code_family = ["JetBrains Mono", "ui-monospace", "monospace"]
+fonts = [
+  { id = "wenkai", name = "霞鹜文楷", family = ["LXGW WenKai Screen", "Inter", "system-ui", "sans-serif"], code_family = ["JetBrains Mono", "ui-monospace", "monospace"] },
+  { id = "sans", name = "系统黑体", family = ["Inter", "system-ui", "PingFang SC", "Microsoft YaHei", "sans-serif"] },
+  { id = "serif", name = "宋体", family = ["Noto Serif SC", "Songti SC", "SimSun", "Georgia", "serif"] },
+]
 ```
 
 - `inject.head`：任意 `<link>` / `<script>` 注入，用于加载网络字体或自定义 CSS。
+- `layout`：默认导航布局，`side`（侧栏）或 `top`（顶部栏）。访客可在「设置」面板临时切换，配置值只决定首屏；两种布局始终同时渲染，由 `html[data-layout]` 决定显示哪一个。
 - `default_palette`：首屏调色默认值，用户切换后持久化到 `localStorage`。
+- `default_font`：首屏字体，对应 `fonts[].id`；用户切换后持久化到 `localStorage`。留空则直接使用 `font_body_family` / `font_code_family`。
+- `fonts`：字体切换器列表，`name` 为显示名，`family` 为正文字体栈，`code_family` 可选；配置后「设置」面板出现字体下拉框。
 - `font_*`：数组即 CSS 字体栈；`font_base_size` 为全站基准字号（除正文/代码/简历外的 UI 文字都以此缩放），`font_body_size` 为文章正文字号（全端生效），`font_code_size` 为代码块字号。简历页为定宽打印版式，不跟随这三项。Giscus/Artalk 评论为外部 iframe，不受 `font_base_size` 影响（Waline 跟随）。
 
 调色盘：
@@ -166,6 +200,9 @@ font_code_family = ["JetBrains Mono", "ui-monospace", "monospace"]
 | `lime` | `#5a7f2a` | `#8ab64a` |
 | `orange` | `#ea580c` | `#fb923c` |
 | `violet` | `#7c3aed` | `#a78bfa` |
+| `custom` | 访客自选（默认 `#0ea5e9`） | 同左 |
+
+`custom` 在「设置」面板中显示为彩虹色块：点击后打开系统取色器，可实时预览强调色，选择结果保存在 `localStorage`，首屏由内联脚本提前应用以避免闪烁。切换回预设配色时会清除自定义变量。
 
 ## 功能开关
 
@@ -200,7 +237,7 @@ lightbox_enable = true
 [extra.search]
 enable = true              # 总开关，false 则关闭搜索框与搜索页
 provider = "pagefind"      # pagefind（默认，本地索引）| algolia | none
-hits_per_page = 8          # 侧栏下拉结果数
+hits_per_page = 8          # 搜索浮层与侧栏下拉结果数
 placeholder = "search_placeholder"   # 搜索框提示文案的翻译 key
 pagefind_path = "pagefind/"         # Pagefind bundle 输出目录（站内相对路径）
 
@@ -211,12 +248,12 @@ index_name = "YOUR_INDEX"
 show_powered_by = true
 ```
 
-- `pagefind`：无需申请 key；每次构建后运行 `pagefind_extended --site public` 生成索引（`pagefind_extended` 需到 [Pagefind Releases](https://github.com/Pagefind/pagefind/releases) 下载对应平台的包，CI 会自动下载执行）。`pagefind_path` 为索引输出目录。搜索页直接使用 Pagefind 官方 UI，侧栏为主题定制下拉。
+- `pagefind`：无需申请 key；每次构建后运行 `pagefind_extended --site public` 生成索引（`pagefind_extended` 需到 [Pagefind Releases](https://github.com/Pagefind/pagefind/releases) 下载对应平台的包，CI 会自动下载执行）。`pagefind_path` 为索引输出目录。搜索页使用 Pagefind 官方 UI；顶栏按钮、`/` 或 `Ctrl/⌘ K` 打开主题搜索浮层，侧栏为主题定制下拉。
 > [!warning]
 > 中文站必须使用 `pagefind_extended`（而非普通版 `pagefind`）：普通版不含中文分词，中文基本搜不出来。[Pagefind Releases](https://github.com/Pagefind/pagefind/releases) 下载对应平台的 `pagefind_extended` 包。
 - `algolia`：使用 `[extra.search.algolia]`（需 `app_id + api_key + index_name`，search-only key，勿提交 admin key），并将文章数据推送至对应 index（手动或爬虫抓取 `sitemap.xml`）。
 - `placeholder` 为 `[translations]` 中的 key（如默认的 `search_placeholder`），按当前语言显示；自定义 key 必须在各语言 translations 中定义（与菜单 `name_key` 规则一致），否则构建报错。
-- `search/_index.md` 为独立搜索页；侧边栏支持 `/` 聚焦，搜索页支持 `?q=` 直达。
+- `search/_index.md` 为独立搜索页；`/` 或 `Ctrl/⌘ K` 打开搜索浮层，搜索页支持 `?q=` 直达。
 - 索引是白名单制：仅博客正文与 wiki 叶子文章进索引，各类列表页（首页/目录/分类/标签/归档/友链/简历/搜索页/404）与加密正文自动排除；新增模板时，被搜页面须加 `data-pagefind-body` 标记，否则整页不会被收录。
 - 搜索结果支持标题级跳转：主结果直达最匹配的小节 `#` 锚点（附该小节摘要）。
 

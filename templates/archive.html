@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="page-header">
-  <h1>{{ section.title | default(value="归档") }}</h1>
+  <h1>{{ section.title | default(value=trans(key="menu_archive", lang=cur_lang)) }}</h1>
   {% if section.description %}<p>{{ section.description }}</p>{% endif %}
 </div>
 
@@ -35,6 +35,6 @@
 </div>
 
 {% if pages | length == 0 %}
-  <div class="muted" style="text-align:center;padding:24px">暂无归档</div>
+  <div class="muted" style="text-align:center;padding:24px">{{ trans(key="archive_empty", lang=cur_lang) }}</div>
 {% endif %}
 {% endblock content %}

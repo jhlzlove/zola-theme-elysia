@@ -1,0 +1,42 @@
+{# ############################################################################
+   # Head: pre-paint theme boot
+   # Applies the saved layout / theme / palette / accent / font before first
+   # paint so the page never flashes the config defaults. Config in zola.toml
+   # stays the fallback when localStorage is empty.
+   # Context: config only.
+   ############################################################################ #}
+<script>
+window.ELYSIA_FONTS = {% if config.extra.style is defined and config.extra.style.fonts is defined %}{{ config.extra.style.fonts | json_encode() | safe }}{% else %}{}{% endif %};
+window.ELYSIA_DEFAULT_FONT = {% if config.extra.style is defined and config.extra.style.default_font is defined %}{{ config.extra.style.default_font | json_encode() | safe }}{% else %}""{% endif %};
+(function(){try{
+  var l=localStorage.getItem('elysia-layout');
+  if(l==='side'||l==='top') document.documentElement.setAttribute('data-layout',l);
+  var t=localStorage.getItem('elysia-theme');
+  if(t==='dark'||t==='light') document.documentElement.setAttribute('data-theme',t);
+  var p=localStorage.getItem('elysia-palette');
+  if(p) document.documentElement.setAttribute('data-palette',p);
+  // Custom palette: derive contrast/soft/ring tokens before first paint.
+  var ca='#0ea5e9';
+  var savedCa=localStorage.getItem('elysia-accent');
+  if(/^#[0-9a-f]{6}$/i.test(savedCa||'')) ca=savedCa;
+  document.documentElement.style.setProperty('--custom-accent',ca);
+  if(p==='custom'){
+    var cn=parseInt(ca.slice(1),16), cr=(cn>>16)&255, cg=(cn>>8)&255, cb=cn&255;
+    var cs=document.documentElement.style;
+    cs.setProperty('--accent',ca);
+    cs.setProperty('--accent-fg',(cr*.299+cg*.587+cb*.114)>150?'#111111':'#ffffff');
+    cs.setProperty('--accent-soft','color-mix(in srgb, '+ca+' 14%, var(--bg))');
+    cs.setProperty('--accent-ring','rgba('+cr+','+cg+','+cb+',.2)');
+  }
+  var fonts=window.ELYSIA_FONTS||{}, id=localStorage.getItem('elysia-font')||window.ELYSIA_DEFAULT_FONT, f=null;
+  if(Array.isArray(fonts)){
+    for(var i=0;i<fonts.length;i++){ if(fonts[i] && fonts[i].id===id){ f=fonts[i]; break; } }
+  } else {
+    f=id&&fonts[id];
+  }
+  if(f){
+    if(f.family) document.documentElement.style.setProperty('--font-body', Array.isArray(f.family)?f.family.join(', '):f.family);
+    if(f.code_family) document.documentElement.style.setProperty('--font-code', Array.isArray(f.code_family)?f.code_family.join(', '):f.code_family);
+  }
+}catch(e){}})();
+</script>

@@ -1,0 +1,34 @@
+{# ############################################################################
+   # Elysia nav components (Zola 0.23 / Tera2)
+   #
+   # Tera2 removed macros, so shared navigation logic lives in components here.
+   # Component definitions are global: no template needs to import this file.
+   #
+   # Every consumer used to carry its own copy of this URL resolution —
+   # sidebar-nav.html (twice, for parent and children), top-nav.html (twice) and
+   # site-socials.html. They now all call the components below.
+   #
+   # URL contract, unchanged from the previous inline implementations:
+   #   ""      -> group-only nav item, no link
+   #   "//…"   -> protocol-relative, used verbatim
+   #   "/…"    -> site path: gets the current language prefix and base_url
+   #   else    -> http(s) / mailto: / tel: / "#fragment", used verbatim
+   # Components emit nothing else (no stray whitespace) so callers can compare
+   # their output with == / starting_with.
+   ############################################################################ #}
+
+{# "1" when the URL must be left alone, "" otherwise. #}
+{% component nav_external(url = "") %}{% if url == "" %}{% elif url is starting_with(pat="//") %}1{% elif url is starting_with(pat="/") %}{% else %}1{% endif %}{% endcomponent nav_external %}
+
+{# Language-aware site path (no base_url) — this is what active-state checks compare against current_path. #}
+{% component nav_path(url = "", cur_lang = "zh", default_lang = "zh") %}{% if url == "" %}{% elif url is starting_with(pat="//") %}{{ url }}{% elif url is starting_with(pat="/") %}{% set path = url %}{% if cur_lang != default_lang %}{% if url == "/" %}{% set path = "/" ~ cur_lang ~ "/" %}{% else %}{% set path = "/" ~ cur_lang ~ url %}{% endif %}{% endif %}{{ path }}{% else %}{{ url }}{% endif %}{% endcomponent nav_path %}
+
+{# Final href: get_url() for site paths (adds base_url + language prefix), verbatim otherwise.
+   A site path is only prefixed with the current language when that page actually
+   exists in it. Content is often translated partially (e.g. a Chinese wiki
+   project with no English version), and blindly prefixing produced /en/... links
+   that 404ed. When only the default-language version exists we link there instead. #}
+{% component nav_href(url = "", cur_lang = "zh", default_lang = "zh") %}{% if url == "" %}{% elif url is starting_with(pat="//") %}{{ url }}{% elif url is starting_with(pat="/") %}{% set eff_lang = cur_lang %}{% if cur_lang != default_lang %}{% set bare = url | regex_replace(pattern="^/", rep="") %}{% set sec = bare ~ "_index.md" %}{% set page_cand = (bare | regex_replace(pattern="/$", rep="")) ~ ".md" %}{% set cur_hit = get_section(path=sec, lang=cur_lang, allow_missing=true) %}{% if not cur_hit %}{% set cur_hit = get_page(path=page_cand, lang=cur_lang, allow_missing=true) %}{% endif %}{% if not cur_hit %}{% set def_hit = get_section(path=sec, lang=default_lang, allow_missing=true) %}{% if not def_hit %}{% set def_hit = get_page(path=page_cand, lang=default_lang, allow_missing=true) %}{% endif %}{% if def_hit %}{% set eff_lang = default_lang %}{% endif %}{% endif %}{% endif %}{% set path = url %}{% if eff_lang != default_lang %}{% if url == "/" %}{% set path = "/" ~ eff_lang ~ "/" %}{% else %}{% set path = "/" ~ eff_lang ~ url %}{% endif %}{% endif %}{% if path is ending_with(pat="/") %}{{ get_url(path=path, trailing_slash=true) }}{% else %}{{ get_url(path=path) }}{% endif %}{% else %}{{ url }}{% endif %}{% endcomponent nav_href %}
+
+{# Display label: literal `name` wins over a translated `name_key`. #}
+{% component nav_label(name = "", key = "", cur_lang = "zh") %}{% if name != "" %}{{ name }}{% elif key != "" %}{{ trans(key=key, lang=cur_lang) }}{% endif %}{% endcomponent nav_label %}

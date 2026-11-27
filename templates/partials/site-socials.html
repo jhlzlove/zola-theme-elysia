@@ -1,0 +1,23 @@
+{# ############################################################################
+   # Shared: social links — driven by [[extra.socials]]
+   # Context: cur_lang (base.html), socials_class (optional wrapper class)
+   # href resolution is shared with the navigation via components-nav.html.
+   ############################################################################ #}
+{% if config.extra.socials %}
+<div class="{{ socials_class | default(value='socials') }}" aria-label="{{ trans(key="social_links", lang=cur_lang) }}">
+  {% for s in config.extra.socials %}
+    {% set s_href = <nav_href url={s.url | default(value="")} cur_lang={cur_lang} default_lang={config.default_language}/> %}
+    <a class="socials__link" href="{{ s_href | safe }}" target="_blank" rel="noopener" aria-label="{{ s.name }}" title="{{ s.name }}">
+      {% if s.icon == "github" %}
+        {{ <icon name="github"/> }}
+      {% elif s.icon == "rss" %}
+        {{ <icon name="rss"/> }}
+      {% elif s.icon == "mail" %}
+        {{ <icon name="mail"/> }}
+      {% else %}
+        <span style="font-size:0.8125rem">{{ s.icon }}</span>
+      {% endif %}
+    </a>
+  {% endfor %}
+</div>
+{% endif %}

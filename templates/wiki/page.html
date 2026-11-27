@@ -13,6 +13,10 @@
   {% if page.description %}<meta property="og:description" content="{{ page.description }}">{% endif %}
 {% endblock head %}
 
+{% block sidebar_top %}
+{% include "wiki/sidebar-head.html" %}
+{% endblock sidebar_top %}
+
 {% block sidebar %}
 {% include "wiki/sidebar.html" %}
 {% endblock sidebar %}
@@ -29,9 +33,9 @@
         <h1 class="article__title">{{ page.title }}</h1>
         <div class="article__meta">
           {% if page.date %}<span>{{ <icon name="clock" width="14" height="14"/> }} {{ page.date | date(format="%Y-%m-%d") }}</span>{% endif %}
-          {% if page.updated %}<span>更新于 {{ page.updated | date(format="%Y-%m-%d") }}</span>{% endif %}
-          {% if config.extra.features.show_reading_time %}<span>{{ <icon name="edit" width="14" height="14"/> }} {{ page.reading_time }} 分钟 · {{ page.word_count }} 字</span>{% endif %}
-          {% if page.extra.author %}<span>作者 {{ page.extra.author }}</span>{% endif %}
+          {% if page.updated %}<span>{{ trans(key="article_updated", lang=cur_lang) }} {{ page.updated | date(format="%Y-%m-%d") }}</span>{% endif %}
+          {% if config.extra.features.show_reading_time %}<span>{{ <icon name="edit" width="14" height="14"/> }} {{ page.reading_time }}{{ trans(key="reading_time_minutes", lang=cur_lang) }} · {{ page.word_count }}{{ trans(key="reading_time_words", lang=cur_lang) }}</span>{% endif %}
+          {% if page.extra.author %}<span>{{ trans(key="article_author", lang=cur_lang) }} {{ page.extra.author }}</span>{% endif %}
         </div>
       </header>
 
@@ -42,13 +46,13 @@
       {% if is_encrypted %}
         <div class="encrypted" id="encryptedBox" data-password-key="{{ page.extra.password | default(value="") | safe }}" data-hint="{{ page.extra.password_hint | default(value="") | safe }}">
           <div class="encrypted__icon">🔒</div>
-          <div class="encrypted__title">文章已加密</div>
-          <div class="encrypted__desc">请输入密码以查看正文{% if page.extra.password_hint %}（提示：{{ page.extra.password_hint }}）{% endif %}</div>
+          <div class="encrypted__title">{{ trans(key="locked_title", lang=cur_lang) }}</div>
+          <div class="encrypted__desc">{{ trans(key="locked_desc", lang=cur_lang) }}{% if page.extra.password_hint %}{{ trans(key="locked_hint_prefix", lang=cur_lang) }}{{ page.extra.password_hint }}{{ trans(key="locked_hint_suffix", lang=cur_lang) }}{% endif %}</div>
           <form class="encrypted__form" id="encryptedForm" onsubmit="return false">
-            <input class="encrypted__input" id="encryptedInput" type="password" placeholder="输入密码" autocomplete="off" aria-label="密码">
-            <button class="encrypted__btn" id="encryptedBtn" type="submit">解锁</button>
+            <input class="encrypted__input" id="encryptedInput" type="password" placeholder="{{ trans(key="password_placeholder", lang=cur_lang) }}" autocomplete="off" aria-label="{{ trans(key="password_label", lang=cur_lang) }}">
+            <button class="encrypted__btn" id="encryptedBtn" type="submit">{{ trans(key="password_unlock", lang=cur_lang) }}</button>
           </form>
-          <div class="encrypted__error" id="encryptedError" role="alert">密码错误，请重试</div>
+          <div class="encrypted__error" id="encryptedError" role="alert">{{ trans(key="password_error", lang=cur_lang) }}</div>
         </div>
       {% endif %}
       {% include "partials/article-content.html" %}
@@ -74,11 +78,11 @@
 
 {% block toc %}
 {# # Wiki: 桌面端右侧大纲（窄屏隐藏，走悬浮按钮） #}
-<aside class="toc-aside" id="tocAside" aria-label="Table of contents">
-    {% set toc_locked = page.extra.encrypted | default(value=false) %}
-    {% if not toc_locked and config.extra.features.toc | default(value=true) and page.toc | length > 0 %}
+{% set toc_locked = page.extra.encrypted | default(value=false) %}
+{% if not toc_locked and config.extra.features.toc | default(value=true) and page.toc | length > 0 %}
+<aside class="toc-aside" id="tocAside" aria-label="{{ trans(key="toc_title", lang=cur_lang) }}">
     <nav class="toc" id="toc">
-      <div class="toc__title">{{ <icon name="toc" width="14" height="14"/> }} {{ trans(key="toc_title", lang=lang) }}</div>
+      <div class="toc__title">{{ <icon name="toc" width="14" height="14"/> }} {{ trans(key="toc_title", lang=cur_lang) }}</div>
       <ol class="toc__list">
         {% for h1 in page.toc %}
           <li>
@@ -100,8 +104,8 @@
         {% endfor %}
       </ol>
     </nav>
-    {% endif %}
   </aside>
+{% endif %}
 {% endblock toc %}
 
 {% block scripts %}

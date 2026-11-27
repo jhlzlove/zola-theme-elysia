@@ -20,9 +20,11 @@
 {% set _next = false %}
 {% if _current_index > 0 %}{% set _previous = _blog_pages[_current_index - 1] %}{% endif %}
 {% if _current_index >= 0 and _current_index + 1 < _blog_pages | length %}{% set _next = _blog_pages[_current_index + 1] %}{% endif %}
+{# 两栏等宽卡片，不复用列表行 .post-card：后者带 margin:0 -16px 与 + .post-card::before
+   分隔线，并排时会让两张卡片重叠、溢出正文栏，且多画一条分隔线。 #}
 {% if _previous or _next %}
 <div class="post-nav">
-  {% if _previous %}<a class="post-card post-nav__card" href="{{ _previous.permalink | safe }}"><div class="post-nav__label">上一篇</div><div class="post-nav__title">{{ _previous.title }}</div></a>{% endif %}
-  {% if _next %}<a class="post-card post-nav__card post-nav__card--next" href="{{ _next.permalink | safe }}"><div class="post-nav__label">下一篇</div><div class="post-nav__title">{{ _next.title }}</div></a>{% endif %}
+  {% if _previous %}<a class="post-nav__card" href="{{ _previous.permalink | safe }}"><div class="post-nav__label">{{ trans(key="prev_post", lang=cur_lang) }}</div><div class="post-nav__title">{{ _previous.title }}</div></a>{% endif %}
+  {% if _next %}<a class="post-nav__card post-nav__card--next" href="{{ _next.permalink | safe }}"><div class="post-nav__label">{{ trans(key="next_post", lang=cur_lang) }}</div><div class="post-nav__title">{{ _next.title }}</div></a>{% endif %}
 </div>
 {% endif %}

@@ -1,79 +1,11 @@
 {# ############################################################################
-   # DEPRECATED 兼容垫片：与 blog/section.html 同步；wiki 请用 wiki/grid.html 或 wiki/doc.html
-   # Blog: 列表页（post-card 列表 + 分页）
+   # DEPRECATED 兼容垫片 / compatibility shim
+   #
+   # Default section template. Sections may point at a more specific one from
+   # their `_index.md` (`blog/section.html`, `wiki/grid.html`, `wiki/doc.html`,
+   # `archive.html`, `search.html`, …).
+   #
+   # It used to be a full copy of blog/section.html; it now inherits from it so
+   # the listing markup is maintained in one place.
    ############################################################################ #}
-{% extends "base.html" %}
-
-{% block content %}
-<div class="page-header">
-  <h1>{{ section.title }}</h1>
-  {% if section.description %}<p>{{ section.description }}</p>{% endif %}
-  {% if section.content %}<div class="article__content" style="margin-top:10px;padding-top:0">{{ section.content | safe }}</div>{% endif %}
-</div>
-
-{# # Blog: 子目录卡片（transparent 中转目录已上浮，此处仅展示具名子目录） #}
-{% set pages = section.pages %}
-{% if paginator %}{% set pages = paginator.pages %}{% endif %}
-
-{% if section.subsections %}
-  <div class="post-list" style="margin-bottom:14px">
-  {% for sub in section.subsections %}
-    {% set s = get_section(path=sub) %}
-    <article class="post-card">
-      <h2 class="post-card__title"><a href="{{ s.permalink | safe }}">{{ s.title }}</a></h2>
-      {% if s.description %}<div class="post-card__summary">{{ s.description }}</div>{% elif s.content %}<div class="post-card__summary">{{ s.content | striptags | truncate(length=120) | safe }}</div>{% endif %}
-      <div class="post-card__meta">
-        <div class="post-card__tags">
-
-        </div>
-        <span class="post-card__time">{{ s.pages | length }} 篇</span>
-      </div>
-    </article>
-  {% endfor %}
-  </div>
-{% endif %}
-
-<div class="post-list" id="postList">
-{% for page in pages %}
-  <article class="post-card">
-    {% if page.extra.sticky or page.extra.encrypted %}
-    <div class="post-card__top">
-      {% if page.extra.sticky %}<span class="post-card__pin">置顶</span>{% endif %}
-      {% if page.extra.encrypted %}<span class="post-card__lock">🔒 加密</span>{% endif %}
-    </div>
-    {% endif %}
-    <h2 class="post-card__title"><a href="{{ page.permalink | safe }}">{{ page.title }}</a></h2>
-    {% set sum = page.summary | default(value="", boolean=true) %}
-    {% if sum == "" %}{% set sum = page.description | default(value="", boolean=true) %}{% endif %}
-    {# 加密文章不渲染摘要防泄漏 #}
-    {% if not page.extra.encrypted | default(value=false) %}
-    {% if sum != "" %}
-      <div class="post-card__summary">{{ sum | striptags | truncate(length=150) | safe }}</div>
-    {% endif %}
-    {% endif %}
-    <div class="post-card__meta">
-      <div class="post-card__tags">
-        {% if page.taxonomies.tags %}{% for tag in page.taxonomies.tags %}<span class="tag">{{ tag }}</span>{% endfor %}{% endif %}
-        {% if page.taxonomies.categories %}{% for cat in page.taxonomies.categories %}<span class="tag tag--category">{{ cat }}</span>{% endfor %}{% endif %}
-      </div>
-      <time class="post-card__time" datetime="{{ page.date | date(format="%Y-%m-%d") }}">
-        {{ page.date | date(format="%Y年%m月%d日") }}
-        {% if config.extra.features.show_reading_time and page.reading_time %}· {{ page.reading_time }} min{% endif %}
-      </time>
-    </div>
-  </article>
-{% endfor %}
-</div>
-
-{% if paginator and paginator.number_pagers > 1 %}
-  <div class="pagination" id="pagination" data-next="{{ paginator.next | default(value="") | safe }}">
-    {% if paginator.previous %}<a href="{{ paginator.previous | safe }}">‹ 上一页</a>{% endif %}
-    {% for i in range(start=1, end=paginator.number_pagers+1) %}
-      {% if i == paginator.current_index %}<span class="is-active">{{ i }}</span>{% else %}<a href="{{ paginator.base_url | safe }}{% if i != 1 %}page/{{ i }}/{% endif %}">{{ i }}</a>{% endif %}
-    {% endfor %}
-    {% if paginator.next %}<a href="{{ paginator.next | safe }}">下一页 ›</a>{% endif %}
-  </div>
-  <div class="infinite-loader" id="infiniteLoader"><div class="infinite-loader__spinner"></div></div>
-  <div class="sentinel" id="sentinel"></div>
-{% endif %}
-{% endblock content %}
+{% extends "blog/section.html" %}
