@@ -2,8 +2,7 @@
 # Every key below is read by the theme templates, the search providers or Zola
 # itself. Add site-specific values only where marked "site data".
 
-# base_url = "https://blog.elysiamoon.com/zola-theme-elysia/"
-base_url = "http://localhost:8080"
+base_url = "https://blog.elysiamoon.com/zola-theme-elysia/"
 author = "Elysia"
 title = "诗酒趁年华"
 description = "A modern, minimalist Zola theme — Reading is enjoyment."
