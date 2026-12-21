@@ -1,24 +1,59 @@
 {# ############################################################################
-   # Body scripts shared by every page.
-   # Context: config, lightbox_on, search_use_algolia, search_use_pagefind.
+   # Body scripts shared by every page. Local assets use the configured version.
    ############################################################################ #}
-<script>window.ELYSIA_ICONS_URL="{{ get_url(path="icons.svg") | safe }}?v=20261126";</script>
-<script src="{{ get_url(path="js/site-decrypt.js") | safe }}?v=20260907" defer></script>
-<script src="{{ get_url(path="js/main.js") | safe }}?v=20261126" defer></script>
-<script src="{{ get_url(path="js/friends.js") | safe }}?v=20261019" defer></script>
-<script src="{{ get_url(path="js/gallery.js") | safe }}?v=20261016" defer></script>
-{% if lightbox_on %}
-<script type="module" src="{{ get_url(path="js/lightbox.js") | safe }}?v=20261018"></script>
+{% set ui_i18n = {
+  "search_placeholder": trans(key="search_placeholder", lang=cur_lang),
+  "search_loading": trans(key="search_loading", lang=cur_lang),
+  "search_error": trans(key="search_error", lang=cur_lang),
+  "search_no_results": trans(key="search_no_results", lang=cur_lang),
+  "search_empty_hint": trans(key="search_empty_hint", lang=cur_lang),
+  "search_index_missing": trans(key="search_index_missing", lang=cur_lang),
+  "search_untitled": trans(key="search_untitled", lang=cur_lang),
+  "search_results_count": trans(key="search_results_count", lang=cur_lang),
+  "friend_feed_unavailable": trans(key="friend_feed_unavailable", lang=cur_lang),
+  "friend_feed_not_configured": trans(key="friend_feed_not_configured", lang=cur_lang)
+} %}
+{# Runtime data lives in data-* attributes: Tera HTML-escapes them, the browser
+   decodes the attribute value, and JSON.parse sees the original strings. This
+   keeps user/config text out of executable script source. #}
+<script type="application/json" id="elysia-runtime-data"
+        data-icons-url="{{ get_url(path="icons.svg", cachebust=true) }}"
+        data-i18n="{{ ui_i18n | json_encode() }}"></script>
+<script>
+(function(){
+  var el = document.getElementById('elysia-runtime-data');
+  if (!el) return;
+  window.ELYSIA_ICONS_URL = el.getAttribute('data-icons-url') || '';
+  try { window.ELYSIA_I18N = JSON.parse(el.getAttribute('data-i18n') || '{}'); }
+  catch (e) { window.ELYSIA_I18N = {}; }
+})();
+</script>
+{% if page is defined and page.extra.encrypted %}
+<script src="{{ get_url(path="js/site-decrypt.js") }}?v={{ asset_v }}" defer></script>
+{% endif %}
+<script type="module" src="{{ get_url(path="js/main.js") }}?v={{ asset_v }}"></script>
+{% if page is defined and page.content and ("data-component=\"friends\"" in page.content) %}
+<script src="{{ get_url(path="js/friends.js") }}?v={{ asset_v }}" defer></script>
+{% elif section is defined and section.content and ("data-component=\"friends\"" in section.content) %}
+<script src="{{ get_url(path="js/friends.js") }}?v={{ asset_v }}" defer></script>
+{% endif %}
+{% if page is defined and page.content and ("data-component=\"gallery\"" in page.content) %}
+<script src="{{ get_url(path="js/gallery.js") }}?v={{ asset_v }}" defer></script>
+{% elif section is defined and section.content and ("data-component=\"gallery\"" in section.content) %}
+<script src="{{ get_url(path="js/gallery.js") }}?v={{ asset_v }}" defer></script>
+{% endif %}
+{% if lightbox_needed %}
+<script type="module" src="{{ get_url(path="js/lightbox.js") }}?v={{ asset_v }}"></script>
 {% endif %}
 {% if search_use_algolia %}
 <script src="https://cdn.jsdelivr.net/npm/algoliasearch@4/dist/algoliasearch-lite.umd.js" defer></script>
-<script type="module" src="{{ get_url(path="js/search.js") | safe }}?v=20261127"></script>
+<script type="module" src="{{ get_url(path="js/search.js") }}?v={{ asset_v }}"></script>
 {% endif %}
-{% if config.extra.features and config.extra.features.katex_enable %}
-<script defer src="{{ config.extra.features.katex_js_url | default(value="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js") | safe }}" crossorigin="anonymous"></script>
-<script defer src="{{ config.extra.features.katex_auto_render_url | default(value="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js") | safe }}" crossorigin="anonymous" onload="try{renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}"></script>
+{% if katex_needed %}
+<script defer src="{{ config.extra.features.katex_js_url | default(value="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js") }}" crossorigin="anonymous"></script>
+<script defer src="{{ config.extra.features.katex_auto_render_url | default(value="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js") }}" crossorigin="anonymous" onload="try{renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}catch(e){}"></script>
 {% endif %}
 {% if config.extra.api is defined and config.extra.api.sitemap is defined and config.extra.api.sitemap.enable and config.extra.api.sitemap.api is defined and config.extra.api.sitemap.api != "" %}
-<script>window.SITEMAP_API="{{ config.extra.api.sitemap.api | safe }}";</script>
-<script src="{{ get_url(path="js/sitemap.js") | safe }}?v=20261012" defer></script>
+<script type="application/json" id="elysia-sitemap-data" data-api="{{ config.extra.api.sitemap.api }}"></script>
+<script src="{{ get_url(path="js/sitemap.js") }}?v={{ asset_v }}" defer></script>
 {% endif %}

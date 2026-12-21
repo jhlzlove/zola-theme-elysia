@@ -1,15 +1,3 @@
-{# ############################################################################
-   # DEPRECATED 兼容垫片 / compatibility shim
-   #
-   # Zola falls back to `templates/page.html` for any page whose section does not
-   # set `page_template`. This file exists only for that fallback, so it must stay
-   # byte-for-behaviour identical to blog/page.html.
-   #
-   # It used to be a full copy of blog/page.html, which drifted the moment either
-   # file was edited (the two had already diverged). Inheriting instead means the
-   # markup lives in exactly one place.
-   #
-   # New content: set `page_template = "blog/page.html"` in its `_index.md`.
-   # Wiki content: `page_template = "wiki/page.html"`.
-   ############################################################################ #}
+{# Default page template: Zola falls back here when a section has no
+   `page_template`. It intentionally matches blog/page.html. #}
 {% extends "blog/page.html" %}

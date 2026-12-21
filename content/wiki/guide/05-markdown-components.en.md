@@ -890,11 +890,11 @@ page_template = "wiki/page.html"
 +++
 ```
 
-- A reading unit's `_index.md` uses `wiki/doc.html`; its pages automatically use `wiki/page.html` with the left directory. The Wiki root uses `wiki/grid.html` for the project card grid.
+- A reading unit's `_index.md` uses `wiki/doc.html`; its pages automatically use `wiki/page.html`. Wiki pages share the normal site sidebar, which adds the current project's article tree below the site navigation. The tree is derived from the content directory structure (the project root is the first-level directory under the top-level section), so it does not hard-code `content/wiki` and shows no post counts. The Wiki root uses `wiki/grid.html` for the project card grid, which shows only titles and summaries.
 - Chapter pages order by `weight` (`sort_by = "weight"`); blog posts order by `date`.
 - Layout comes from file location plus the `template` / `page_template` above. Do not set `extra.style`.
-- Sidebar subdirectory convention: a subdirectory **without `title` is flattened** — its pages (including those in deeper `title`-less subdirectories) unfold directly in the parent list and always come first; with **`title` it becomes a collapsible group** that sinks below the flat content, its count covering the whole subtree (also set `template = "wiki/doc.html"` so the directory landing page linked from the group title renders properly).
-- **Never set `transparent = true` on Wiki sections**: it copies subdirectory pages into the ancestor's `.pages` while the section itself stays in `.subsections`, duplicating sidebar entries. Flat vs. group is decided by `title` alone.
+- Directory depth affects page URLs, the project cards on `wiki/grid.html`, and the sidebar article tree; untitled intermediate directories are flattened into their parent, while titled directories render as collapsible groups.
+- **Never set `transparent = true` on Wiki sections**: it copies subdirectory pages into the ancestor's `.pages`, duplicating cards or list entries.
 
 > [!NOTE]
 > A Wiki project homepage (`_index.md`) is a Section, so it has no `page.summary` and `<!-- more -->` does not work there.

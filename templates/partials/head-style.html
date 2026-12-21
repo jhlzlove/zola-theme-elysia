@@ -3,25 +3,25 @@
    # Context: config, lightbox_on (set by base.html).
    # styles in load order: theme → giallo highlight (light/dark pair) → katex → lightbox
    ############################################################################ #}
-<link rel="stylesheet" href="{{ get_url(path="css/style.css") | safe }}?v=20261127">
+<link rel="stylesheet" href="{{ get_url(path="css/style.css") }}?v={{ asset_v }}">
 {# 代码高亮：双主题（zola.toml light_theme/dark_theme）生成 giallo-light/dark.css，按 data-theme 启用其一 #}
-<link id="giallo-light" rel="stylesheet" href="{{ get_url(path="giallo-light.css") | safe }}?v=20260924">
-<link id="giallo-dark" rel="stylesheet" href="{{ get_url(path="giallo-dark.css") | safe }}?v=20260924">
+<link id="giallo-light" rel="stylesheet" href="{{ get_url(path="giallo-light.css") }}?v={{ asset_v }}">
+<link id="giallo-dark" rel="stylesheet" href="{{ get_url(path="giallo-dark.css") }}?v={{ asset_v }}">
 <script>try{var _t=localStorage.getItem('elysia-theme');if(_t!=='dark'&&_t!=='light')_t='light';document.getElementById(_t==='dark'?'giallo-light':'giallo-dark').disabled=true;}catch(_e){try{document.getElementById('giallo-dark').disabled=true;}catch(_e2){}}</script>
-{% if config.extra.features and config.extra.features.katex_enable %}
-<link rel="stylesheet" href="{{ config.extra.features.katex_css_url | default(value="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css") | safe }}" crossorigin="anonymous">
+{% if katex_needed %}
+<link rel="stylesheet" href="{{ config.extra.features.katex_css_url | default(value="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css") }}" crossorigin="anonymous">
 {% endif %}
-{% if lightbox_on %}
+{% if lightbox_needed %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css">
 {% endif %}
 <style>
   :root{
     {% if config.extra.style %}
-      {% if config.extra.style.font_body_family %}--font-body:{{ config.extra.style.font_body_family | join(sep=", ") | safe }};{% endif %}
-      {% if config.extra.style.font_code_family %}--font-code:{{ config.extra.style.font_code_family | join(sep=", ") | safe }};{% endif %}
-      {% if config.extra.style.font_base_size %}--font-size-base:{{ config.extra.style.font_base_size }};{% endif %}
-      {% if config.extra.style.font_body_size %}--font-size-body:{{ config.extra.style.font_body_size }};{% endif %}
-      {% if config.extra.style.font_code_size %}--font-size-code:{{ config.extra.style.font_code_size }};{% endif %}
+      {% if config.extra.style.font_body_family %}--font-body:{{ <safe_font_family value={config.extra.style.font_body_family | join(sep=", ")}/> }};{% endif %}
+      {% if config.extra.style.font_code_family %}--font-code:{{ <safe_font_family value={config.extra.style.font_code_family | join(sep=", ")}/> }};{% endif %}
+      {% if config.extra.style.font_base_size %}--font-size-base:{{ <safe_css_length value={config.extra.style.font_base_size}/> }};{% endif %}
+      {% if config.extra.style.font_body_size %}--font-size-body:{{ <safe_css_length value={config.extra.style.font_body_size}/> }};{% endif %}
+      {% if config.extra.style.font_code_size %}--font-size-code:{{ <safe_css_length value={config.extra.style.font_code_size}/> }};{% endif %}
     {% endif %}
   }
 </style>

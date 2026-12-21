@@ -1,53 +1,44 @@
 {# ############################################################################
-   # Wiki: 根目录（/wiki/ 项目导航枢纽；双列圆角卡片网格；侧栏为 blog 菜单）
-   # 路由：content/wiki/_index.md template 指向此文件
+   # Wiki root: project + loose-page card grid. The sidebar keeps the main
+   # navigation; this page is only the hub for wiki projects.
    ############################################################################ #}
 {% extends "base.html" %}
 
 {% block content %}
-<div class="page-header">
-  <h1>{{ section.title }}</h1>
-  {% if section.description %}<p>{{ section.description }}</p>{% endif %}
-  {% if section.content %}<div class="article__content" style="margin-top:10px;padding-top:0">{{ section.content | safe }}</div>{% endif %}
-</div>
+{% set page_header_title = section.title %}
+{% set page_header_description = section.description | default(value="") %}
+{% set page_header_content = section.content | default(value="") %}
+{% include "partials/page-header.html" %}
 
-{# # Wiki: 子项目 + 直属页面统一卡片（计数含嵌套分组，与侧栏 wiki_count 同口径） #}
 {% set pages = section.pages %}
 {% if paginator %}{% set pages = paginator.pages %}{% endif %}
-{% set _grid_lang = lang | default(value=config.default_language) %}
-{% if section.lang is defined and section.lang %}{% set _grid_lang = section.lang %}{% endif %}
 
 <div class="wiki-grid" id="postList">
-  {% if section.subsections %}
   {% for sub in section.subsections %}
-    {% set s = get_section(path=sub, lang=_grid_lang) %}
+    {% set s = get_section(path=sub, lang=cur_lang) %}
     {% if s.title %}
     <article class="wiki-card">
       <div class="wiki-card__head">
-        <h2 class="wiki-card__title"><a class="wiki-card__link" href="{{ s.permalink | safe }}">{{ s.title }}</a></h2>
-        <span class="wiki-card__count">{{ <wiki_count path={sub} lang={_grid_lang} /> }}{{ trans(key="posts_count_suffix", lang=_grid_lang) }}</span>
+        <h2 class="wiki-card__title"><a class="wiki-card__link" href="{{ s.permalink }}">{{ s.title }}</a></h2>
       </div>
       {% if s.description %}
       <p class="wiki-card__desc">{{ s.description }}</p>
       {% elif s.content %}
-      <p class="wiki-card__desc">{{ s.content | striptags | truncate(length=80) | safe }}</p>
+      <p class="wiki-card__desc">{{ s.content | striptags | truncate(length=80) }}</p>
       {% endif %}
     </article>
     {% endif %}
   {% endfor %}
-  {% endif %}
+
   {% for page in pages %}
   <article class="wiki-card">
     <div class="wiki-card__head">
-      <h2 class="wiki-card__title"><a class="wiki-card__link" href="{{ page.permalink | safe }}">{{ page.title }}</a></h2>
+      <h2 class="wiki-card__title"><a class="wiki-card__link" href="{{ page.permalink }}">{{ page.title }}</a></h2>
     </div>
     {% set sum = page.summary | default(value="", boolean=true) %}
     {% if sum == "" %}{% set sum = page.description | default(value="", boolean=true) %}{% endif %}
-    {# 加密文章不渲染摘要防泄漏 #}
-    {% if not page.extra.encrypted | default(value=false) %}
-    {% if sum != "" %}
-      <p class="wiki-card__desc">{{ sum | striptags | truncate(length=80) | safe }}</p>
-    {% endif %}
+    {% if not page.extra.encrypted | default(value=false) and sum != "" %}
+      <p class="wiki-card__desc">{{ sum | striptags | truncate(length=80) }}</p>
     {% endif %}
   </article>
   {% endfor %}

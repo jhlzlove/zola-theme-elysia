@@ -1,0 +1,64 @@
+{# ############################################################################
+   # Shared: article shell for blog posts and wiki pages.
+   # Context: page; caller sets `article_kind` to "blog" or "wiki".
+   #   blog: kicker + expiry + prev/next pager
+   #   wiki: plain article shell (no blog meta / expiry / pager)
+   ############################################################################ #}
+{% set is_encrypted = page.extra.encrypted | default(value=false) %}
+<div class="content-area">
+  <div class="content-area__primary">
+    <article class="article">
+      <header class="article__header" data-pagefind-body>
+        {% if article_kind != "wiki" %}
+          <div class="article__kicker">
+            {% if page.extra.sticky %}
+              <span class="post-card__pin">{{ <icon name="pin" width="14" height="14"/> }} {{ trans(key="article_pinned", lang=cur_lang) }}</span>
+            {% endif %}
+            {% if is_encrypted %}
+              <span class="badge">{{ <icon name="lock" width="12" height="12"/> }} {{ trans(key="article_encrypted", lang=cur_lang) }}</span>
+            {% endif %}
+            {% if page.taxonomies.categories %}
+              {% for cat in page.taxonomies.categories %}<span class="tag tag--category">{{ cat }}</span>{% endfor %}
+            {% endif %}
+            {% if page.taxonomies.tags %}
+              {% for tag in page.taxonomies.tags %}<span class="tag">{{ tag }}</span>{% endfor %}
+            {% endif %}
+          </div>
+        {% endif %}
+        <h1 class="article__title">{{ page.title }}</h1>
+        <div class="article__meta">
+          {% if page.date %}<span>{{ <icon name="clock" width="14" height="14"/> }} {{ page.date | date(format="%Y-%m-%d") }}</span>{% endif %}
+          {% if page.updated %}<span>{{ trans(key="article_updated", lang=cur_lang) }} {{ page.updated | date(format="%Y-%m-%d") }}</span>{% endif %}
+          {% if reading_time_on %}<span>{{ <icon name="edit" width="14" height="14"/> }} {{ page.reading_time }}{{ trans(key="reading_time_minutes", lang=cur_lang) }} · {{ page.word_count }}{{ trans(key="reading_time_words", lang=cur_lang) }}</span>{% endif %}
+          {% if page.extra.author %}<span>{{ trans(key="article_author", lang=cur_lang) }} {{ page.extra.author }}</span>{% endif %}
+        </div>
+      </header>
+
+      {% if article_kind != "wiki" %}
+        {% include "partials/article-expiry.html" %}
+      {% endif %}
+
+      {% if is_encrypted %}
+        <div class="encrypted" id="encryptedBox" data-password-key="{{ page.extra.password | default(value="") }}" data-hint="{{ page.extra.password_hint | default(value="") }}">
+          <div class="encrypted__icon">🔒</div>
+          <div class="encrypted__title">{{ trans(key="locked_title", lang=cur_lang) }}</div>
+          <div class="encrypted__desc">{{ trans(key="locked_desc", lang=cur_lang) }}{% if page.extra.password_hint %}{{ trans(key="locked_hint_prefix", lang=cur_lang) }}{{ page.extra.password_hint }}{{ trans(key="locked_hint_suffix", lang=cur_lang) }}{% endif %}</div>
+          <form class="encrypted__form" id="encryptedForm" onsubmit="return false">
+            <input class="encrypted__input" id="encryptedInput" type="password" placeholder="{{ trans(key="password_placeholder", lang=cur_lang) }}" autocomplete="off" aria-label="{{ trans(key="password_label", lang=cur_lang) }}">
+            <button class="encrypted__btn" id="encryptedBtn" type="submit">{{ trans(key="password_unlock", lang=cur_lang) }}</button>
+          </form>
+          <div class="encrypted__error" id="encryptedError" role="alert">{{ trans(key="password_error", lang=cur_lang) }}</div>
+        </div>
+      {% endif %}
+      {% include "partials/article-content.html" %}
+    </article>
+
+    {% include "partials/license.html" %}
+
+    {% if article_kind == "blog" %}
+      {% include "partials/pager-blog.html" %}
+    {% endif %}
+
+    {% include "partials/comments.html" %}
+  </div>
+</div>

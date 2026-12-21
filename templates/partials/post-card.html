@@ -1,0 +1,45 @@
+{# ############################################################################
+   # Shared: one post row for the home, section, and taxonomy listings.
+   # Context: page.
+   ############################################################################ #}
+{% set _pinned = page.extra.sticky | default(value=false) %}
+{% set _encrypted = page.extra.encrypted | default(value=false) %}
+<article class="post-card"{% if _pinned %} data-pinned="true"{% endif %}>
+  {% if _pinned or _encrypted %}
+  <div class="post-card__top">
+    {% if _pinned %}
+    <span class="post-card__pin" title="{{ trans(key="article_pinned", lang=cur_lang) }}">
+      {{ <icon name="pin" width="14" height="14"/> }}
+      {{ trans(key="article_pinned", lang=cur_lang) }}
+    </span>
+    {% endif %}
+    {% if _encrypted %}
+    <span class="post-card__lock" title="{{ trans(key="article_encrypted", lang=cur_lang) }}">
+      {{ <icon name="lock" width="14" height="14"/> }}
+      {{ trans(key="article_encrypted", lang=cur_lang) }}
+    </span>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <h2 class="post-card__title"><a href="{{ page.permalink }}">{{ page.title }}</a></h2>
+
+  {% set _summary = page.summary | default(value="", boolean=true) %}
+  {% if _summary == "" %}{% set _summary = page.description | default(value="", boolean=true) %}{% endif %}
+  {# Encrypted pages never render a summary (it would leak plaintext). #}
+  {% if not _encrypted and _summary != "" %}
+  <div class="post-card__summary">{{ _summary | striptags | truncate(length=150) }}</div>
+  {% endif %}
+
+  <div class="post-card__meta">
+    <div class="post-card__tags">
+      {% if page.taxonomies.tags %}{% for tag in page.taxonomies.tags %}<span class="tag">{{ tag }}</span>{% endfor %}{% endif %}
+      {% if page.taxonomies.categories %}{% for cat in page.taxonomies.categories %}<span class="tag tag--category">{{ cat }}</span>{% endfor %}{% endif %}
+    </div>
+    <time class="post-card__time" datetime="{{ page.date | date(format="%Y-%m-%d") }}">
+      {{ <icon name="clock" width="14" height="14"/> }}
+      {{ page.date | date(format=trans(key="date_format", lang=cur_lang)) }}
+      {% if reading_time_on and page.reading_time %}· {{ page.reading_time }}{{ trans(key="reading_time_minutes", lang=cur_lang) }}{% endif %}
+    </time>
+  </div>
+</article>

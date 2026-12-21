@@ -1,0 +1,76 @@
+{# ############################################################################
+   # Shared: project article tree for wiki document pages.
+   # Renders the current project's section tree in the site sidebar.
+   # The project root comes from the page/section `relative_path`
+   # (top-level section → project → _index.md), so no content directory
+   # name is hard-coded. Titleless sections are flattened into their parent.
+   # Context: page or section; cur_lang.
+   ############################################################################ #}
+{% set tree_rel = "" %}
+{% if page is defined and page.relative_path is defined %}
+  {% set tree_rel = page.relative_path %}
+{% elif section is defined and section.relative_path is defined %}
+  {% set tree_rel = section.relative_path %}
+{% endif %}
+{% set tree_parts = tree_rel | split(pat="/") %}
+{% set tree_root = "" %}
+{% if (tree_parts | length) > 2 %}
+  {% set tree_project = tree_parts[1] %}
+  {% if not tree_project is ending_with(pat=".md") %}
+    {% set tree_root = tree_parts[0] ~ "/" ~ tree_project ~ "/_index.md" %}
+  {% endif %}
+{% endif %}
+
+{% component section_tree_items(path, lang = "zh", current = "") %}
+{% set s = get_section(path=path, lang=lang) %}
+{% for p in s.pages %}
+  <li class="section-tree__item">
+    <a class="section-tree__link{% if p.permalink == current %} is-active{% endif %}" href="{{ p.permalink }}"{% if p.permalink == current %} aria-current="page"{% endif %}>{{ p.title }}</a>
+  </li>
+{% endfor %}
+{% for sub in s.subsections %}
+  {% set g = get_section(path=sub, lang=lang) %}
+  {% if g.title %}
+  <li class="section-tree__group">
+    {% set gid = "st-" ~ (g.relative_path | replace(from="/", to="-") | replace(from=".", to="-") | replace(from=" ", to="-")) %}
+    <div class="section-tree__group-head">
+      <a class="section-tree__group-link{% if g.permalink == current %} is-active{% endif %}{% if current is starting_with(pat=g.permalink) %} is-current{% endif %}" href="{{ g.permalink }}"{% if g.permalink == current %} aria-current="page"{% endif %}>{{ g.title }}</a>
+      <button class="section-tree__group-toggle" type="button" aria-expanded="true" aria-controls="{{ gid }}" aria-label="{{ g.title }}">
+        <span class="section-tree__caret" aria-hidden="true">{{ <icon name="chevron-down" width="13" height="13"/> }}</span>
+      </button>
+    </div>
+    <ul class="section-tree__list section-tree__list--nested" id="{{ gid }}">
+      {{ <section_tree_items path={sub} lang={lang} current={current} /> }}
+    </ul>
+  </li>
+  {% else %}
+  {{ <section_tree_items path={sub} lang={lang} current={current} /> }}
+  {% endif %}
+{% endfor %}
+{% endcomponent section_tree_items %}
+
+{% component section_tree(root, title = "", lang = "zh", current = "") %}
+{% set s = get_section(path=root, lang=lang) %}
+{% set tree_title = title | default(value=s.title) %}
+<nav class="section-tree" aria-label="{{ tree_title }}">
+  <div class="section-tree__head">
+    <a class="section-tree__root{% if s.permalink == current %} is-active{% endif %}" href="{{ s.permalink }}"{% if s.permalink == current %} aria-current="page"{% endif %}>{{ tree_title }}</a>
+  </div>
+  <ul class="section-tree__list">
+    {{ <section_tree_items path={root} lang={lang} current={current} /> }}
+  </ul>
+</nav>
+{% endcomponent section_tree %}
+
+{% if tree_root != "" %}
+  {% set tree_section = get_section(path=tree_root, lang=cur_lang, allow_missing=true) %}
+  {% if tree_section %}
+    {% set tree_current = "" %}
+    {% if page is defined and page.permalink is defined %}
+      {% set tree_current = page.permalink %}
+    {% elif section is defined and section.permalink is defined %}
+      {% set tree_current = section.permalink %}
+    {% endif %}
+    {{ <section_tree root={tree_root} title={tree_section.title | default(value="")} lang={cur_lang} current={tree_current} /> }}
+  {% endif %}
+{% endif %}

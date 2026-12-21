@@ -1,18 +1,12 @@
 {# ############################################################################
-   # Elysia nav components (Zola 0.23 / Tera2)
+   # Navigation components (Zola 0.23 / Tera2)
    #
-   # Tera2 removed macros, so shared navigation logic lives in components here.
-   # Component definitions are global: no template needs to import this file.
-   #
-   # Every consumer used to carry its own copy of this URL resolution —
-   # sidebar-nav.html (twice, for parent and children), top-nav.html (twice) and
-   # site-socials.html. They now all call the components below.
-   #
-   # URL contract, unchanged from the previous inline implementations:
+   # URL contract:
    #   ""      -> group-only nav item, no link
    #   "//…"   -> protocol-relative, used verbatim
    #   "/…"    -> site path: gets the current language prefix and base_url
    #   else    -> http(s) / mailto: / tel: / "#fragment", used verbatim
+   #
    # Components emit nothing else (no stray whitespace) so callers can compare
    # their output with == / starting_with.
    ############################################################################ #}
@@ -23,12 +17,124 @@
 {# Language-aware site path (no base_url) — this is what active-state checks compare against current_path. #}
 {% component nav_path(url = "", cur_lang = "zh", default_lang = "zh") %}{% if url == "" %}{% elif url is starting_with(pat="//") %}{{ url }}{% elif url is starting_with(pat="/") %}{% set path = url %}{% if cur_lang != default_lang %}{% if url == "/" %}{% set path = "/" ~ cur_lang ~ "/" %}{% else %}{% set path = "/" ~ cur_lang ~ url %}{% endif %}{% endif %}{{ path }}{% else %}{{ url }}{% endif %}{% endcomponent nav_path %}
 
-{# Final href: get_url() for site paths (adds base_url + language prefix), verbatim otherwise.
-   A site path is only prefixed with the current language when that page actually
-   exists in it. Content is often translated partially (e.g. a Chinese wiki
-   project with no English version), and blindly prefixing produced /en/... links
-   that 404ed. When only the default-language version exists we link there instead. #}
-{% component nav_href(url = "", cur_lang = "zh", default_lang = "zh") %}{% if url == "" %}{% elif url is starting_with(pat="//") %}{{ url }}{% elif url is starting_with(pat="/") %}{% set eff_lang = cur_lang %}{% if cur_lang != default_lang %}{% set bare = url | regex_replace(pattern="^/", rep="") %}{% set sec = bare ~ "_index.md" %}{% set page_cand = (bare | regex_replace(pattern="/$", rep="")) ~ ".md" %}{% set cur_hit = get_section(path=sec, lang=cur_lang, allow_missing=true) %}{% if not cur_hit %}{% set cur_hit = get_page(path=page_cand, lang=cur_lang, allow_missing=true) %}{% endif %}{% if not cur_hit %}{% set def_hit = get_section(path=sec, lang=default_lang, allow_missing=true) %}{% if not def_hit %}{% set def_hit = get_page(path=page_cand, lang=default_lang, allow_missing=true) %}{% endif %}{% if def_hit %}{% set eff_lang = default_lang %}{% endif %}{% endif %}{% endif %}{% set path = url %}{% if eff_lang != default_lang %}{% if url == "/" %}{% set path = "/" ~ eff_lang ~ "/" %}{% else %}{% set path = "/" ~ eff_lang ~ url %}{% endif %}{% endif %}{% if path is ending_with(pat="/") %}{{ get_url(path=path, trailing_slash=true) }}{% else %}{{ get_url(path=path) }}{% endif %}{% else %}{{ url }}{% endif %}{% endcomponent nav_href %}
+{# Final href. A site path is only prefixed with the current language when the
+   page actually exists in it; otherwise the default-language link is used. #}
+{% component nav_href(url = "", cur_lang = "zh", default_lang = "zh") %}{% if url == "" %}{% elif url is starting_with(pat="//") %}{{ url | safe }}{% elif url is starting_with(pat="/") %}{% set eff_lang = cur_lang %}{% if cur_lang != default_lang %}{% set bare = url | regex_replace(pattern="^/", rep="") %}{% set sec = bare ~ "_index.md" %}{% set page_cand = (bare | regex_replace(pattern="/$", rep="")) ~ ".md" %}{% set cur_hit = get_section(path=sec, lang=cur_lang, allow_missing=true) %}{% if not cur_hit %}{% set cur_hit = get_page(path=page_cand, lang=cur_lang, allow_missing=true) %}{% endif %}{% if not cur_hit %}{% set def_hit = get_section(path=sec, lang=default_lang, allow_missing=true) %}{% if not def_hit %}{% set def_hit = get_page(path=page_cand, lang=default_lang, allow_missing=true) %}{% endif %}{% if def_hit %}{% set eff_lang = default_lang %}{% endif %}{% endif %}{% endif %}{% set path = url %}{% if eff_lang != default_lang %}{% if url == "/" %}{% set path = "/" ~ eff_lang ~ "/" %}{% else %}{% set path = "/" ~ eff_lang ~ url %}{% endif %}{% endif %}{% if path is ending_with(pat="/") %}{{ get_url(path=path, trailing_slash=true) | safe }}{% else %}{{ get_url(path=path) | safe }}{% endif %}{% else %}{{ url | safe }}{% endif %}{% endcomponent nav_href %}
 
 {# Display label: literal `name` wins over a translated `name_key`. #}
-{% component nav_label(name = "", key = "", cur_lang = "zh") %}{% if name != "" %}{{ name }}{% elif key != "" %}{{ trans(key=key, lang=cur_lang) }}{% endif %}{% endcomponent nav_label %}
+{% component nav_label(name = "", key = "", cur_lang = "zh") %}{% if name != "" %}{{ name | escape_xml | safe }}{% elif key != "" %}{{ trans(key=key, lang=cur_lang) | escape_xml | safe }}{% endif %}{% endcomponent nav_label %}
+
+{# First path segment of a page's relative_path — the content section it lives
+   in. Used together with the `main_sections` config to separate the blog
+   stream from wiki / resume / utility content. #}
+{% component page_section(path = "") %}{{ path | split(pat="/") | first }}{% endcomponent page_section %}
+
+{# ---------------------------------------------------------------------------
+   nav_tree — one implementation for both shells.
+   variant = "side": <li class="side-nav__item"> … </li>
+   variant = "top":  <li class="topnav__item"> … </li>
+   Handles configured `children` only.
+   --------------------------------------------------------------------------- #}
+{% component nav_tree(items, cur_lang = "zh", default_lang = "zh", current_path = "", variant = "side") %}
+{% for item in items %}
+  {% set raw_url = item.url | default(value="") %}
+  {% set item_external_raw = <nav_external url={raw_url}/> %}
+  {% set item_external = item_external_raw == "1" %}
+  {% set item_path = <nav_path url={raw_url} cur_lang={cur_lang} default_lang={default_lang}/> %}
+  {% set item_href = <nav_href url={raw_url} cur_lang={cur_lang} default_lang={default_lang}/> %}
+  {% set item_label = <nav_label name={item.name | default(value="")} key={item.name_key | default(value="")} cur_lang={cur_lang}/> %}
+  {% set item_active = current_path == item_path %}
+  {% if not item_external and raw_url != "" and raw_url != "/" and current_path is starting_with(pat=item_path) %}
+    {% set item_active = true %}
+  {% endif %}
+  {% set configured_children = item.children | default(value=[]) %}
+  {% set has_children = configured_children | length > 0 %}
+  {% set_global group_active = item_active %}
+  {% for child in configured_children %}
+    {% set child_url = child.url | default(value="") %}
+    {% set child_path = <nav_path url={child_url} cur_lang={cur_lang} default_lang={default_lang}/> %}
+    {% set child_external_raw = <nav_external url={child_url}/> %}
+    {% set child_active = current_path == child_path %}
+    {% if child_external_raw != "1" and child_url != "" and child_url != "/" and current_path is starting_with(pat=child_path) %}
+      {% set child_active = true %}
+    {% endif %}
+    {% if child_active %}{% set_global group_active = true %}{% endif %}
+  {% endfor %}
+
+  {% if variant == "top" %}
+  <li class="topnav__item{% if has_children %} topnav__item--has-sub js-dropdown{% endif %}{% if group_active %} is-active{% endif %}">
+    {% if has_children %}
+      {% if raw_url != "" %}
+      <a class="topnav__link{% if item_active %} is-active{% endif %}" href="{{ <safe_url value={item_href}/> }}"{% if item_active %} aria-current="page"{% endif %}{% if item_external %} target="_blank" rel="noopener"{% endif %}>{% if item.icon is defined and item.icon != "" %}<span class="topnav__icon" aria-hidden="true">{{ item.icon | escape_xml | safe }}</span>{% endif %}{{ item_label }}</a>
+      <button class="topnav__caret js-dropdown-toggle" type="button" aria-expanded="false" aria-label="{{ item_label }}">{{ <icon name="chevron-down" width="13" height="13"/> }}</button>
+      {% else %}
+      <button class="topnav__link js-dropdown-toggle" type="button" aria-expanded="false">{% if item.icon is defined and item.icon != "" %}<span class="topnav__icon" aria-hidden="true">{{ item.icon | escape_xml | safe }}</span>{% endif %}{{ item_label }} {{ <icon name="chevron-down" width="13" height="13"/> }}</button>
+      {% endif %}
+      <div class="topnav__dropdown js-dropdown-panel" hidden>
+        {% for child in configured_children %}
+          {% set child_url = child.url | default(value="") %}
+          {% set child_external_raw = <nav_external url={child_url}/> %}
+          {% set child_href = <nav_href url={child_url} cur_lang={cur_lang} default_lang={default_lang}/> %}
+          {% set child_path = <nav_path url={child_url} cur_lang={cur_lang} default_lang={default_lang}/> %}
+          {% set child_label = <nav_label name={child.name | default(value="")} key={child.name_key | default(value="")} cur_lang={cur_lang}/> %}
+          {% set child_active = current_path == child_path %}
+          {% if child_external_raw != "1" and child_url != "" and child_url != "/" and current_path is starting_with(pat=child_path) %}
+            {% set child_active = true %}
+          {% endif %}
+          <a class="topnav__sub-link{% if child_active %} is-active{% endif %}" href="{{ <safe_url value={child_href}/> }}"{% if child_active %} aria-current="page"{% endif %}{% if child_external_raw == "1" %} target="_blank" rel="noopener"{% endif %}>
+            {% if child.icon is defined and child.icon != "" %}<span class="topnav__sub-icon" aria-hidden="true">{{ child.icon | escape_xml | safe }}</span>{% endif %}
+            <span>{{ child_label }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <a class="topnav__link{% if item_active %} is-active{% endif %}" href="{{ <safe_url value={item_href}/> }}"{% if item_active %} aria-current="page"{% endif %}{% if item_external %} target="_blank" rel="noopener"{% endif %}>{% if item.icon is defined and item.icon != "" %}<span class="topnav__icon" aria-hidden="true">{{ item.icon | escape_xml | safe }}</span>{% endif %}{{ item_label }}</a>
+    {% endif %}
+  </li>
+  {% else %}
+  <li class="side-nav__item">
+    {% if has_children %}
+      <div class="side-nav__group{% if group_active %} is-open has-active{% endif %}" data-nav-group>
+        <div class="side-nav__group-head">
+          {% if raw_url != "" %}
+          <a class="side-nav__link{% if item_active %} is-active{% endif %}" href="{{ <safe_url value={item_href}/> }}"{% if item_active %} aria-current="page"{% endif %}{% if item_external %} target="_blank" rel="noopener"{% endif %}>
+          {% else %}
+          <button class="side-nav__link side-nav__group-btn js-nav-group-toggle" type="button" aria-expanded="{% if group_active %}true{% else %}false{% endif %}">
+          {% endif %}
+            {% if item.icon is defined and item.icon != "" %}<span class="side-nav__icon" aria-hidden="true">{{ item.icon | escape_xml | safe }}</span>{% endif %}
+            <span class="side-nav__label">{{ item_label }}</span>
+          {% if raw_url != "" %}</a>{% else %}</button>{% endif %}
+          <button class="side-nav__group-toggle js-nav-group-toggle" type="button" aria-expanded="{% if group_active %}true{% else %}false{% endif %}" aria-label="{{ item_label }}">
+            {{ <icon name="chevron-down" width="15" height="15"/> }}
+          </button>
+        </div>
+        <ul class="side-nav__sub"{% if not group_active %} hidden{% endif %}>
+          {% for child in configured_children %}
+            {% set child_url = child.url | default(value="") %}
+            {% set child_external_raw = <nav_external url={child_url}/> %}
+            {% set child_href = <nav_href url={child_url} cur_lang={cur_lang} default_lang={default_lang}/> %}
+            {% set child_path = <nav_path url={child_url} cur_lang={cur_lang} default_lang={default_lang}/> %}
+            {% set child_label = <nav_label name={child.name | default(value="")} key={child.name_key | default(value="")} cur_lang={cur_lang}/> %}
+            {% set child_active = current_path == child_path %}
+            {% if child_external_raw != "1" and child_url != "" and child_url != "/" and current_path is starting_with(pat=child_path) %}
+              {% set child_active = true %}
+            {% endif %}
+            <li>
+              <a class="side-nav__link side-nav__link--sub{% if child_active %} is-active{% endif %}" href="{{ <safe_url value={child_href}/> }}"{% if child_active %} aria-current="page"{% endif %}{% if child_external_raw == "1" %} target="_blank" rel="noopener"{% endif %}>
+                {% if child.icon is defined and child.icon != "" %}<span class="side-nav__icon" aria-hidden="true">{{ child.icon | escape_xml | safe }}</span>{% endif %}
+                <span class="side-nav__label">{{ child_label }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% else %}
+      <a class="side-nav__link{% if item_active %} is-active{% endif %}" href="{{ <safe_url value={item_href}/> }}"{% if item_active %} aria-current="page"{% endif %}{% if item_external %} target="_blank" rel="noopener"{% endif %}>
+        {% if item.icon is defined and item.icon != "" %}<span class="side-nav__icon" aria-hidden="true">{{ item.icon | escape_xml | safe }}</span>{% endif %}
+        <span class="side-nav__label">{{ item_label }}</span>
+      </a>
+    {% endif %}
+  </li>
+  {% endif %}
+{% endfor %}
+{% endcomponent nav_tree %}

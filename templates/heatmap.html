@@ -1,174 +1,54 @@
+{# ############################################################################
+   # Heatmap: publishing activity for the main content stream. The data is
+   # emitted once and rendered client-side by js/heatmap.js (ES module).
+   ############################################################################ #}
 {% extends "base.html" %}
-{% block content %}
-<div class="page-header">
-  <h1>{{ section.title | default(value="热力图") }}</h1>
-  <p>统计每日发布数量 · 横轴月份 · 纵轴周一至周五（周末合并） · 点位深浅表示数量</p>
-</div>
 
-{# # Blog: 仅博客，排除 wiki/resume（按路径判定；非默认语言先对齐 /<lang>/ 前缀）；按当前语言获取 #}
-{% set _lang = lang | default(value=config.default_language) %}
-{% if section is defined and section.lang %}{% set _lang = section.lang %}{% endif %}
-{% set _wiki_pat = "/wiki/" %}{% set _resume_pat = "/resume" %}
-{% if _lang != config.default_language %}{% set _wiki_pat = "/" ~ _lang ~ "/wiki/" %}{% set _resume_pat = "/" ~ _lang ~ "/resume" %}{% endif %}
-{% set root = get_section(path="_index.md", lang=_lang) %}
+{% block content %}
+{% set page_header_title = section.title | default(value=trans(key="menu_heatmap", lang=cur_lang)) %}
+{% set page_header_description = trans(key="heatmap_desc", lang=cur_lang) %}
+{% include "partials/page-header.html" %}
+
+{% set root = get_section(path="_index.md", lang=cur_lang) %}
 {% set raw_all = root.pages %}
 {% if raw_all | length == 0 %}{% set raw_all = section.pages %}{% endif %}
 {% set_global all_pages = [] %}
 {% for p in raw_all %}
-  {% if p.path is not starting_with(pat=_wiki_pat) and p.path is not starting_with(pat=_resume_pat) %}
-    {% set_global all_pages = [...all_pages, p] %}
-  {% endif %}
+  {% set psec = <page_section path={p.relative_path}/> %}
+  {% if psec in main_sections %}{% set_global all_pages = [...all_pages, p] %}{% endif %}
 {% endfor %}
-<div id="heatmapData" hidden data-pages='[
-  {% for p in all_pages %}{"date":"{{ p.date | date(format="%Y-%m-%d") }}"}{% if not loop.last %},{% endif %}{% endfor %}
-]'></div>
 
-<div class="heatmap" id="heatmap" aria-label="Heatmap">
+<div id="heatmapData" hidden
+  data-year="{{ now() | date(format="%Y") }}"
+  data-weekdays="{{ trans(key="heatmap_weekdays", lang=cur_lang) }}"
+  data-months="{{ trans(key="heatmap_months", lang=cur_lang) }}"
+  data-less="{{ trans(key="heatmap_less", lang=cur_lang) }}"
+  data-more="{{ trans(key="heatmap_more", lang=cur_lang) }}"
+  data-stats="{{ trans(key="heatmap_stats", lang=cur_lang) | escape_xml }}"
+  data-day="{{ trans(key="heatmap_day", lang=cur_lang) | escape_xml }}"
+  data-pages='[{% for p in all_pages %}{"date":"{{ p.date | date(format="%Y-%m-%d") }}"}{% if not loop.last %},{% endif %}{% endfor %}]'></div>
+
+<div class="heatmap" id="heatmap" aria-label="{{ trans(key="menu_heatmap", lang=cur_lang) }}">
   <div class="heatmap__inner">
-    <div class="heatmap__weeks" aria-hidden="true">
-      <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span>
-    </div>
+    <div class="heatmap__weeks" id="heatmapWeekdays" aria-hidden="true"></div>
     <div style="flex:1;min-width:0">
       <div class="heatmap__months" id="heatmapMonths"></div>
       <div class="heatmap__grid" id="heatmapGrid"></div>
     </div>
   </div>
   <div style="margin-top:12px;display:flex;gap:6px;align-items:center;font-size:0.75rem;color:var(--muted)">
-    <span>少</span>
+    <span id="heatmapLess">{{ trans(key="heatmap_less", lang=cur_lang) }}</span>
     <span class="heatmap__cell" style="width:14px;height:14px" data-level="0"></span>
     <span class="heatmap__cell" style="width:14px;height:14px" data-level="1"></span>
     <span class="heatmap__cell" style="width:14px;height:14px" data-level="2"></span>
     <span class="heatmap__cell" style="width:14px;height:14px" data-level="3"></span>
     <span class="heatmap__cell" style="width:14px;height:14px" data-level="4"></span>
-    <span>多</span>
+    <span id="heatmapMore">{{ trans(key="heatmap_more", lang=cur_lang) }}</span>
     <span id="heatmapStats" style="margin-left:auto"></span>
   </div>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function(){
-  const dataEl = document.getElementById('heatmapData');
-  if(!dataEl) return;
-  try{
-    const pages = JSON.parse(dataEl.getAttribute('data-pages')||'[]');
-    const counts = {};
-    pages.forEach(p=>{ counts[p.date]=(counts[p.date]||0)+1; });
-    // 固定显示当年（当前年份），不随数据最频年份跳变
-    let year = new Date().getFullYear();
-    const start = new Date(year,0,1);
-    const end = new Date(year,11,31);
-    // Align to Monday
-    const startDay = (start.getDay()+6)%7; // Mon=0
-    const days = [];
-    // include leading days to align months?
-    for(let d=new Date(start); d<=end; d.setDate(d.getDate()+1)){
-      const dow = (d.getDay()+6)%7;
-      if(dow>=5) continue; // skip sat/sun per spec (周一到周五)
-      const iso = d.toISOString().slice(0,10);
-      days.push({date:iso, count:counts[iso]||0, month:d.getMonth()});
-    }
-    // group by week column
-    const grid = document.getElementById('heatmapGrid');
-    const monthsEl = document.getElementById('heatmapMonths');
-    if(!grid) return;
-    grid.innerHTML='';
-    // months header
-    const monthNames=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
-    // Need to map columns: we have 5 rows, so columns = ceil(days/5) ??? But days is already Mon-Fri sequential, so column = week index
-    // Reconstruct weeks: iterate calendar days Mon-Fri only, group every 5 as a column? Actually spec says x=月份 y=Mon-Fri, so each column is a week.
-    // Let's generate weeks from start year's Monday.
-    const weeks=[];
-    let curWeek=[];
-    // generate full year Mon-Fri only
-    for(let d=new Date(start); d<=end; d.setDate(d.getDate()+1)){
-      const dow=(d.getDay()+6)%7;
-      if(dow>=5) continue;
-      const iso=d.toISOString().slice(0,10);
-      curWeek.push({date:iso,count:counts[iso]||0,month:d.getMonth(),dow});
-      if(dow===4){ weeks.push(curWeek); curWeek=[]; }
-    }
-    if(curWeek.length) weeks.push(curWeek);
-    // render months: 修复原逻辑 — 1号落在周末时会被跳过导致月份缺失（如 2026-02/03/08/11）
-    // 改为按“周首月”是否与上周不同来显示，保证 12 个月均在首个包含该月的周上横向显示
-    let lastMonth = -1;
-    weeks.forEach((week)=>{
-      // 取本周首个实际数据的月份（Mon 优先），周末已跳过所以首项即周一
-      const curMonth = (week[0] && week[0].month !== undefined) ? week[0].month : (week[week.length-1] && week[week.length-1].month);
-      let labelText = '';
-      if(curMonth !== undefined && curMonth !== lastMonth){
-        labelText = monthNames[curMonth];
-        lastMonth = curMonth;
-      }
-      const label=document.createElement('span');
-      label.textContent= labelText;
-      monthsEl.appendChild(label);
-    });
-    // render grid: grid-auto-flow column with 5 rows, so order is column-major. We'll just create cells in order weeks flat.
-    // Need to ensure 5 rows per column, missing days fill empty.
-    weeks.forEach(week=>{
-      // week is Mon-Fri (5 items), but at year boundaries may be partial
-      for(let i=0;i<5;i++){
-        const day=week[i];
-        const cell=document.createElement('div');
-        cell.className='heatmap__cell';
-        if(day){
-          let lvl=0;
-          if(day.count>=4) lvl=4;
-          else if(day.count>=3) lvl=3;
-          else if(day.count>=2) lvl=2;
-          else if(day.count>=1) lvl=1;
-          if(lvl) cell.setAttribute('data-level', lvl);
-          cell.title=day.date+': '+day.count+' 篇';
-          if(day.count){
-            cell.setAttribute('aria-label', day.date+' '+day.count+'篇');
-          }
-        } else {
-          cell.style.visibility='hidden';
-          cell.style.border='none';
-          cell.style.background='transparent';
-        }
-        grid.appendChild(cell);
-      }
-    });
-    // 自适应：超长时缩小方块，避免出现横向滚动条
-    function fitHeatmap(){
-      const heatmap = document.getElementById('heatmap');
-      const inner = heatmap && heatmap.querySelector('.heatmap__inner');
-      if(!heatmap || !inner || !weeks.length) return;
-      const gap = 3;
-      const weeksCount = weeks.length;
-      // inner 可用宽度（减去周标签列宽约 22px 已含 gap）
-      const available = inner.clientWidth - 26;
-      let cell = 12;
-      const needed = weeksCount * 12 + (weeksCount - 1) * gap;
-      if(needed > available){
-        // 先尝试 gap=3，再尝试 gap=2
-        cell = Math.floor((available - (weeksCount - 1) * gap) / weeksCount);
-        let g = gap;
-        if(cell < 8){
-          g = 2;
-          cell = Math.floor((available - (weeksCount - 1) * g) / weeksCount);
-          grid.style.gap = '2px';
-          monthsEl.style.gap = '2px';
-        } else {
-          grid.style.gap = '';
-          monthsEl.style.gap = '';
-        }
-        cell = Math.max(3, Math.min(12, cell)); // 最小 3px，确保无滚动条（极窄屏）
-      } else {
-        grid.style.gap = '';
-        monthsEl.style.gap = '';
-      }
-      heatmap.style.setProperty('--cell', cell + 'px');
-    }
-    fitHeatmap();
-    window.addEventListener('resize', fitHeatmap);
-
-    // stats — 按需求改为总数（全量），不按当年
-    const total=pages.length;
-    const max=Math.max(0,...Object.values(counts));
-    document.getElementById('heatmapStats').textContent='共 '+total+' 篇 · 最多单日 '+max+' 篇';
-  }catch(e){ console.error(e); }
-});
-</script>
 {% endblock content %}
+
+{% block scripts %}
+<script type="module" src="{{ get_url(path="js/heatmap.js") }}?v={{ asset_v }}"></script>
+{% endblock scripts %}

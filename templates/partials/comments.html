@@ -38,36 +38,28 @@
   {% set ac = config.extra.comments.artalk %}
   <div class="comment-wrap artalk-wrap">
     {% if config.extra.comments and config.extra.comments.comment_title %}<div class="comment-title">{{ config.extra.comments.comment_title }}</div>{% endif %}
-    <div id="artalk"></div>
-    <script>
-      window.ARTALK_CONFIG = {
-        server: "{{ ac.server | safe }}",
-        site: "{{ ac.site | default(value=config.title) | safe }}",
-        placeholder: "{{ ac.placeholder | default(value="") | safe }}",
-        noComment: "{{ ac.no_comment | default(value="") | safe }}",
-        pageKey: "{{ ac.page_key | default(value="") | safe }}" || location.pathname,
-        gravatarMirror: "{{ ac.gravatar_mirror | default(value="") | safe }}",
-        avatarURL: "{{ ac.avatar_mirror | default(value="") | safe }}"
-      };
-    </script>
+    <div id="artalk"
+         data-server="{{ ac.server }}"
+         data-site="{{ ac.site | default(value=config.title) }}"
+         data-placeholder="{{ ac.placeholder | default(value="") }}"
+         data-no-comment="{{ ac.no_comment | default(value="") }}"
+         data-page-key="{{ ac.page_key | default(value="") }}"
+         data-gravatar-mirror="{{ ac.gravatar_mirror | default(value="") }}"
+         data-avatar-mirror="{{ ac.avatar_mirror | default(value="") }}"></div>
   </div>
   {% elif provider == "waline" and config.extra.comments and config.extra.comments.waline and config.extra.comments.waline.serverURL is defined and config.extra.comments.waline.serverURL != "" %}
   {% set wc = config.extra.comments.waline %}
   <div class="comment-wrap waline-wrap">
     {% if config.extra.comments and config.extra.comments.comment_title %}<div class="comment-title">{{ config.extra.comments.comment_title }}</div>{% endif %}
-    <div id="waline"></div>
-    <script>
-      window.WALINE_CONFIG = {
-        serverURL: "{{ wc.serverURL | safe }}",
-        lang: "{{ wc.lang | default(value="zh-CN") | safe }}",
-        dark: "{{ wc.dark | default(value="auto") | safe }}",
-        login: "{{ wc.login | default(value="enable") | safe }}",
-        placeholder: "{{ wc.placeholder | default(value="") | safe }}"
-      };
-      {% if wc.emoji %}{% set ej = wc.emoji %}window.WALINE_CONFIG.emoji = [{% for e in ej %}"{{ e | safe }}"{% if not loop.last %},{% endif %}{% endfor %}];{% endif %}
-      window.WALINE_CONFIG.meta = [{% for m in wc.meta | default(value=["nick","mail","link"]) %}"{{ m }}"{% if not loop.last %},{% endif %}{% endfor %}];
-      window.WALINE_CONFIG.requiredMeta = [{% for m in wc.requiredMeta | default(value=["nick","mail"]) %}"{{ m }}"{% if not loop.last %},{% endif %}{% endfor %}];
-    </script>
+    <div id="waline"
+         data-server-url="{{ wc.serverURL }}"
+         data-lang="{{ wc.lang | default(value="zh-CN") }}"
+         data-dark="{{ wc.dark | default(value="auto") }}"
+         data-login="{{ wc.login | default(value="enable") }}"
+         data-placeholder="{{ wc.placeholder | default(value="") }}"
+         {% if wc.emoji %}data-emoji="{{ wc.emoji | json_encode() }}"{% endif %}
+         data-meta="{{ wc.meta | default(value=["nick","mail","link"]) | json_encode() }}"
+         data-required-meta="{{ wc.requiredMeta | default(value=["nick","mail"]) | json_encode() }}"></div>
   </div>
   {% endif %}
 {% endif %}

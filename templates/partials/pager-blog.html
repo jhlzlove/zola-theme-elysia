@@ -1,17 +1,14 @@
 {# ############################################################################
-   # Blog: 上一篇 / 下一篇（仅博客聚合根内计算，排除 wiki/resume）
-   # 上下文：需 page 已定义；按路径判定（排除 wiki / resume）
+   # Blog: previous / next within the main content stream (main_sections),
+   # never across wiki, resume or utility pages.
    ############################################################################ #}
-{% set _lang = lang | default(value=config.default_language) %}
-{% set _wiki_pat = "/wiki/" %}{% set _resume_pat = "/resume" %}
-{% if _lang != config.default_language %}{% set _wiki_pat = "/" ~ _lang ~ "/wiki/" %}{% set _resume_pat = "/" ~ _lang ~ "/resume" %}{% endif %}
-{% set _blog_root = get_section(path="_index.md", lang=_lang) %}
+{% set _blog_root = get_section(path="_index.md", lang=cur_lang) %}
 {% set_global _blog_pages = [] %}
 {% for p in _blog_root.pages %}
-  {% if p.path is not starting_with(pat=_wiki_pat) and p.path is not starting_with(pat=_resume_pat) %}
-    {% set_global _blog_pages = [..._blog_pages, p] %}
-  {% endif %}
+  {% set psec = <page_section path={p.relative_path}/> %}
+  {% if psec in main_sections %}{% set_global _blog_pages = [..._blog_pages, p] %}{% endif %}
 {% endfor %}
+
 {% set_global _current_index = -1 %}
 {% for p in _blog_pages %}
   {% if p.permalink == page.permalink %}{% set_global _current_index = loop.index0 %}{% endif %}
@@ -20,11 +17,10 @@
 {% set _next = false %}
 {% if _current_index > 0 %}{% set _previous = _blog_pages[_current_index - 1] %}{% endif %}
 {% if _current_index >= 0 and _current_index + 1 < _blog_pages | length %}{% set _next = _blog_pages[_current_index + 1] %}{% endif %}
-{# 两栏等宽卡片，不复用列表行 .post-card：后者带 margin:0 -16px 与 + .post-card::before
-   分隔线，并排时会让两张卡片重叠、溢出正文栏，且多画一条分隔线。 #}
+
 {% if _previous or _next %}
 <div class="post-nav">
-  {% if _previous %}<a class="post-nav__card" href="{{ _previous.permalink | safe }}"><div class="post-nav__label">{{ trans(key="prev_post", lang=cur_lang) }}</div><div class="post-nav__title">{{ _previous.title }}</div></a>{% endif %}
-  {% if _next %}<a class="post-nav__card post-nav__card--next" href="{{ _next.permalink | safe }}"><div class="post-nav__label">{{ trans(key="next_post", lang=cur_lang) }}</div><div class="post-nav__title">{{ _next.title }}</div></a>{% endif %}
+  {% if _previous %}<a class="post-nav__card" href="{{ _previous.permalink }}"><div class="post-nav__label">{{ trans(key="prev_post", lang=cur_lang) }}</div><div class="post-nav__title">{{ _previous.title }}</div></a>{% endif %}
+  {% if _next %}<a class="post-nav__card post-nav__card--next" href="{{ _next.permalink }}"><div class="post-nav__label">{{ trans(key="next_post", lang=cur_lang) }}</div><div class="post-nav__title">{{ _next.title }}</div></a>{% endif %}
 </div>
 {% endif %}

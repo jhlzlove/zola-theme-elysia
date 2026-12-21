@@ -11,12 +11,12 @@
 <div class="search-trigger" id="searchRoot"
   data-provider="{{ search_provider }}"
   data-hits-per-page="{{ search_hits }}"
-  data-placeholder="{{ search_ph | safe }}"
-  data-bundle="{{ pf_js | safe }}"
-  data-site-root="{{ get_url(path="/", trailing_slash=true) | safe }}"
-  {% if search_use_algolia %}data-app-id="{{ config.extra.search.algolia.app_id | safe }}"
-  data-api-key="{{ config.extra.search.algolia.api_key | safe }}"
-  data-index-name="{{ config.extra.search.algolia.index_name | safe }}"
+  data-placeholder="{{ search_ph }}"
+  data-bundle="{{ pf_js }}"
+  data-site-root="{{ get_url(path="/", trailing_slash=true) }}"
+  {% if search_use_algolia %}data-app-id="{{ config.extra.search.algolia.app_id }}"
+  data-api-key="{{ config.extra.search.algolia.api_key }}"
+  data-index-name="{{ config.extra.search.algolia.index_name }}"
   data-powered="{{ search_powered }}"{% endif %}>
   <button class="icon-btn js-search-open" type="button" aria-haspopup="dialog" aria-controls="searchOverlay" aria-label="{{ trans(key="search", lang=cur_lang) }}" title="{{ trans(key="search", lang=cur_lang) }}">
     {{ <icon name="search"/> }}

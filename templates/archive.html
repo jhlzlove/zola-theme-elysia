@@ -1,24 +1,23 @@
+{# ############################################################################
+   # Archive: year-grouped list of main-section pages.
+   # Content outside `main_sections` (wiki, resume, …) never appears here.
+   ############################################################################ #}
 {% extends "base.html" %}
-{% block content %}
-<div class="page-header">
-  <h1>{{ section.title | default(value=trans(key="menu_archive", lang=cur_lang)) }}</h1>
-  {% if section.description %}<p>{{ section.description }}</p>{% endif %}
-</div>
 
-{# # Blog: 仅博客，排除 wiki/resume（按路径判定；非默认语言先对齐 /<lang>/ 前缀）；按当前语言获取 #}
-{% set _lang = lang | default(value=config.default_language) %}
-{% if section is defined and section.lang %}{% set _lang = section.lang %}{% endif %}
-{% set _wiki_pat = "/wiki/" %}{% set _resume_pat = "/resume" %}
-{% if _lang != config.default_language %}{% set _wiki_pat = "/" ~ _lang ~ "/wiki/" %}{% set _resume_pat = "/" ~ _lang ~ "/resume" %}{% endif %}
-{% set root = get_section(path="_index.md", lang=_lang) %}
+{% block content %}
+{% set page_header_title = section.title | default(value=trans(key="menu_archive", lang=cur_lang)) %}
+{% set page_header_description = section.description | default(value="") %}
+{% include "partials/page-header.html" %}
+
+{% set root = get_section(path="_index.md", lang=cur_lang) %}
 {% set raw_pages = root.pages %}
 {% if raw_pages | length == 0 %}{% set raw_pages = section.pages %}{% endif %}
 {% set_global pages = [] %}
 {% for p in raw_pages %}
-  {% if p.path is not starting_with(pat=_wiki_pat) and p.path is not starting_with(pat=_resume_pat) %}
-    {% set_global pages = [...pages, p] %}
-  {% endif %}
+  {% set psec = <page_section path={p.relative_path}/> %}
+  {% if psec in main_sections %}{% set_global pages = [...pages, p] %}{% endif %}
 {% endfor %}
+
 {% set_global last_year = "" %}
 <div class="archive-wrap">
 {% for p in pages | sort(attribute="date") | reverse %}
@@ -29,7 +28,7 @@
   {% endif %}
   <div class="archive-item">
     <time datetime="{{ p.date | date(format="%Y-%m-%d") }}">{{ p.date | date(format="%m-%d") }}</time>
-    <a href="{{ p.permalink | safe }}">{{ p.title }}</a>
+    <a href="{{ p.permalink }}">{{ p.title }}</a>
   </div>
 {% endfor %}
 </div>

@@ -118,7 +118,8 @@
 
   function init() {
     if (typeof fetch === 'undefined' || typeof document === 'undefined' || typeof window === 'undefined') return;
-    var template = str(window.SITEMAP_API).trim();
+    var dataEl = document.getElementById('elysia-sitemap-data');
+    var template = str(dataEl ? dataEl.getAttribute('data-api') : window.SITEMAP_API).trim();
     if (!template || template.indexOf('{href}') === -1) return;
     var cards = document.querySelectorAll('.link-card');
     for (var i = 0; i < cards.length; i++) {

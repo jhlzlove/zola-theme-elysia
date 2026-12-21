@@ -19,6 +19,11 @@
     return str(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  function t(key, fallback) {
+    var dict = window.ELYSIA_I18N || {};
+    return typeof dict[key] === 'string' && dict[key] ? dict[key] : fallback;
+  }
+
   /* Only http(s) URLs reach the DOM; anything else becomes a harmless fallback. */
   function safeUrl(u, fallback) {
     var s = str(u).trim();
@@ -78,8 +83,8 @@
       }
       return html + '</ul>';
     }
-    if (item.feed) return '<p class="friend-card__rss-empty">订阅暂不可用</p>';
-    return '<p class="friend-card__rss-empty">暂未配置 feed 订阅</p>';
+    if (item.feed) return '<p class="friend-card__rss-empty">' + escapeHtml(t('friend_feed_unavailable', 'Feed unavailable')) + '</p>';
+    return '<p class="friend-card__rss-empty">' + escapeHtml(t('friend_feed_not_configured', 'No feed configured')) + '</p>';
   }
 
   function renderCard(item) {
@@ -152,8 +157,8 @@
       return html + '</ul>';
     }
     return hasFeed
-      ? '<p class="friend-card__rss-empty">订阅暂不可用</p>'
-      : '<p class="friend-card__rss-empty">暂未配置 feed 订阅</p>';
+      ? '<p class="friend-card__rss-empty">' + escapeHtml(t('friend_feed_unavailable', 'Feed unavailable')) + '</p>'
+      : '<p class="friend-card__rss-empty">' + escapeHtml(t('friend_feed_not_configured', 'No feed configured')) + '</p>';
   }
 
   /* 标题被省略号截断时，悬浮条目显示完整标题（样式见 .friend-card__post-list li.is-overflow） */

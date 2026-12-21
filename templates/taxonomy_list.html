@@ -1,91 +1,47 @@
+{# ############################################################################
+   # Taxonomy index: terms of the main content stream only. Categories render
+   # as folders with their pages, tags as a weighted cloud.
+   ############################################################################ #}
 {% extends "base.html" %}
+
 {% block content %}
-{# # Blog: 预处理 — 过滤 wiki/resume、去重（按小写）并统计数量（非默认语言先对齐 /<lang>/ 前缀） #}
-{% set _lang = lang | default(value=config.default_language) %}
-{% set _wiki_pat = "/wiki/" %}{% set _resume_pat = "/resume" %}
-{% if _lang != config.default_language %}{% set _wiki_pat = "/" ~ _lang ~ "/wiki/" %}{% set _resume_pat = "/" ~ _lang ~ "/resume" %}{% endif %}
-{% set_global filtered_terms = [] %}
-{% set_global seen_keys = [] %}
-{% set_global merged_map = [] %}
+{% set_global display_terms = [] %}
 {% for term in terms %}
-  {% set_global t_blog = [] %}
+  {% set_global term_pages = [] %}
   {% for p in term.pages %}
-    {% if p.path is not starting_with(pat=_wiki_pat) and p.path is not starting_with(pat=_resume_pat) %}
-      {% set_global t_blog = [...t_blog, p] %}
-    {% endif %}
+    {% set psec = <page_section path={p.relative_path}/> %}
+    {% if psec in main_sections %}{% set_global term_pages = [...term_pages, p] %}{% endif %}
   {% endfor %}
-  {% if t_blog | length == 0 %}{% continue %}{% endif %}
-  {% set key = term.name | lower | trim %}
-  {% if key in seen_keys %}
-    {# 合并重复标签：累加数量，保留首个名称与链接 #}
-    {% set_global new_merged = [] %}
-    {% for m in merged_map %}
-      {% if m.key == key %}
-        {% set updated = {"key": key, "name": m.name, "permalink": m.permalink, "count": m.count + t_blog | length} %}
-        {% set_global new_merged = [...new_merged, updated] %}
-      {% else %}
-        {% set_global new_merged = [...new_merged, m] %}
-      {% endif %}
-    {% endfor %}
-    {% set_global merged_map = new_merged %}
-  {% else %}
-    {% set_global seen_keys = [...seen_keys, key] %}
-    {% set_global merged_map = [...merged_map, {"key": key, "name": term.name, "permalink": term.permalink, "count": t_blog | length, "pages": t_blog}] %}
-    {% set_global filtered_terms = [...filtered_terms, term] %}
+  {% if term_pages | length > 0 %}
+    {% set_global display_terms = [...display_terms, {"name": term.name, "permalink": term.permalink, "count": term_pages | length, "pages": term_pages}] %}
   {% endif %}
 {% endfor %}
 
-{# 为了分类/标签标题计数使用去重后的数量 #}
-{% set display_terms = merged_map %}
-
-<div class="page-header">
-  <h1>{{ taxonomy.name | capitalize }}</h1>
-  <p>{{ display_terms | length }}{{ trans(key="taxonomy_summary_suffix", lang=cur_lang) }}{{ taxonomy.name }}{% if taxonomy.name == "categories" %}{{ trans(key="taxonomy_dir_hint", lang=cur_lang) }}{% endif %}</p>
-</div>
+{% set tax_label = taxonomy.name | capitalize %}
+{% if taxonomy.name == "categories" %}{% set tax_label = trans(key="taxonomy_categories", lang=cur_lang) %}
+{% elif taxonomy.name == "tags" %}{% set tax_label = trans(key="taxonomy_tags", lang=cur_lang) %}{% endif %}
+{% set page_header_title = tax_label %}
+{% set page_header_description = display_terms | length ~ trans(key="taxonomy_summary_suffix", lang=cur_lang) ~ tax_label %}
+{% if taxonomy.name == "categories" %}{% set page_header_description = page_header_description ~ trans(key="taxonomy_dir_hint", lang=cur_lang) %}{% endif %}
+{% include "partials/page-header.html" %}
 
 {% if taxonomy.name == "categories" %}
-{# # Blog: 目录式分类 — 仅显示博客，排除 wiki，已去重 #}
 <div class="cat-dir">
 {% for item in display_terms | sort(attribute="count") | reverse %}
-  {# 找到原始 term 对应的 pages（已过滤）用于列表展示 #}
-  {% set term_pages = item.pages %}
-  {# 如果 pages 未在 merged 中保存（兼容旧逻辑），则重新从 terms 查找 #}
-  {% if not term_pages %}
-    {% for term in terms %}
-      {% if term.name | lower | trim == item.key %}
-        {% set_global term_pages = [] %}
-        {% for p in term.pages %}
-          {% if p.path is not starting_with(pat=_wiki_pat) and p.path is not starting_with(pat=_resume_pat) %}
-            {% set_global term_pages = [...term_pages, p] %}
-          {% endif %}
-        {% endfor %}
-      {% endif %}
-    {% endfor %}
-  {% endif %}
   <details class="cat-dir__group">
     <summary class="cat-dir__summary">
-      <span class="cat-dir__icon">
-        {{ <icon name="folder"/> }}
-      </span>
+      <span class="cat-dir__icon">{{ <icon name="folder"/> }}</span>
       <span class="cat-dir__name">{{ item.name }}</span>
       <span class="cat-dir__count">{{ item.count }}{{ trans(key="posts_count_suffix", lang=cur_lang) }}</span>
-      <span class="cat-dir__arrow" aria-hidden="true">
-        {{ <icon name="chevron-down" width="16" height="16"/> }}
-      </span>
-      <a class="cat-dir__link" href="{{ item.permalink | safe }}" aria-label="{{ trans(key="view_category", lang=cur_lang) }} {{ item.name }}" onclick="event.stopPropagation()">→</a>
+      <span class="cat-dir__arrow" aria-hidden="true">{{ <icon name="chevron-down" width="16" height="16"/> }}</span>
+      <a class="cat-dir__link" href="{{ item.permalink }}" aria-label="{{ trans(key="view_category", lang=cur_lang) }} {{ item.name }}" onclick="event.stopPropagation()">→</a>
     </summary>
     <ul class="cat-dir__list">
-      {% for page in term_pages | sort(attribute="date") | reverse %}
+      {% for page in item.pages | sort(attribute="date") | reverse %}
       <li class="cat-dir__item">
-        <a class="cat-dir__file" href="{{ page.permalink | safe }}">
+        <a class="cat-dir__file" href="{{ page.permalink }}">
           <span class="cat-dir__file-icon">
-            {% if page.extra.encrypted %}
-              {{ <icon name="lock"/> }}
-            {% elif page.extra.sticky %}
-              {{ <icon name="pin"/> }}
-            {% else %}
-              {{ <icon name="file"/> }}
-            {% endif %}
+            {% if page.extra.encrypted %}{{ <icon name="lock"/> }}{% elif page.extra.sticky %}{{ <icon name="pin"/> }}{% else %}{{ <icon name="file"/> }}{% endif %}
           </span>
           <span class="cat-dir__file-title">{{ page.title }}</span>
           {% if page.extra.encrypted %}<span class="cat-dir__badge">{{ trans(key="article_encrypted", lang=cur_lang) }}</span>{% endif %}
@@ -93,9 +49,9 @@
         </a>
         <span class="cat-dir__file-meta">
           {% if page.taxonomies.tags %}
-            <span class="cat-dir__file-tags">
-              {% for t in page.taxonomies.tags[:3] %}<span class="tag" style="font-size:0.625rem;padding:1px 6px">{{ t }}</span>{% endfor %}
-            </span>
+          <span class="cat-dir__file-tags">
+            {% for t in page.taxonomies.tags[:3] %}<span class="tag" style="font-size:0.625rem;padding:1px 6px">{{ t }}</span>{% endfor %}
+          </span>
           {% endif %}
           <time datetime="{{ page.date | date(format="%Y-%m-%d") }}">{{ page.date | date(format="%Y-%m-%d") }}</time>
         </span>
@@ -105,12 +61,10 @@
   </details>
 {% endfor %}
 </div>
-
 {% else %}
-{# —— 标签：仅显示一种，去重后带数量 —— #}
 <div class="term-cloud" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">
 {% for item in display_terms | sort(attribute="count") | reverse %}
-  <a class="nav-btn" href="{{ item.permalink | safe }}" style="text-decoration:none">
+  <a class="nav-btn" href="{{ item.permalink }}" style="text-decoration:none">
     <span class="tag" style="border:none;background:var(--bg-muted)">{{ item.name }}</span>
     <span class="badge">{{ item.count }}</span>
   </a>

@@ -6,7 +6,6 @@ date = 2026-01-01
 draft = false
 
 [extra]
-style = "resume"
 name = "Alex Lin"
 role = "Full-Stack Engineer"
 summary = "5 years of full-stack experience focused on web architecture and data visualization. Passionate about open source. Fictional resume for theme demo only."

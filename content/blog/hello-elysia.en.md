@@ -57,7 +57,7 @@ content/
 │   └── guide/
 │       ├── _index.md         # A Wiki section
 │       └── 01-intro.md       # A page in that section
-├── resume.md                 # Independent resume page
+├── resume.md                 # Resume page
 ├── archive/_index.md         # Archive
 ├── categories/_index.md      # Categories
 ├── tags/_index.md            # Tags
@@ -77,12 +77,12 @@ Even when hidden from the parent, Zola still compiles these pages and they are r
 
 ## Blog vs Wiki
 
-Blog posts usually live under `content/blog/` and are collected by the home page and archive. Wiki fits tutorials, manuals, and continuously maintained docs — placing pages in a subdirectory of `content/wiki/` is enough to get directory navigation.
+Blog posts usually live under `content/blog/` and are collected by the home page and archive. Wiki fits tutorials, manuals, and continuously maintained docs — place pages in a subdirectory of `content/wiki/` and pick the Wiki layout via `template` / `page_template` in `_index.md`.
 
 The page type is mainly determined by file location and template:
 
 - Regular posts use `page.html`.
-- Wiki posts also use `page.html`, with Wiki navigation inferred from their directory.
+- Wiki posts use `wiki/page.html` (set via `page_template`); the sidebar keeps the site navigation and adds the current project's article tree below it. The Wiki root and project homepages use `wiki/grid.html` and `wiki/doc.html` respectively.
 - The resume uses `template = "resume.html"` and is excluded from blog previous/next navigation.
 
 ## No cover images
@@ -169,14 +169,13 @@ weight = 1
 
 ## Resume page
 
-The resume is a standalone page that doesn't inherit the blog sidebar or the article table of contents. When creating `content/resume.md`, use:
+The resume page uses `template = "resume.html"` and shares the site-wide sidebar/top-bar shell, but it stays out of the blog listing and previous/next navigation. When creating `content/resume.md`, use:
 
 ```toml
 +++
 title = "Resume"
 template = "resume.html"
 [extra]
-style = "resume"
 name = "Your Name"
 role = "Software Engineer"
 +++
@@ -188,7 +187,7 @@ Zola handles summaries well. You can define one with the `description` front mat
 
 ## Limitations
 
-Wiki posts form their own collection — their categories and tags don't appear on the menu's category/tag pages. The resume page is also standalone and not in the blog list.
+Wiki posts form their own collection — their categories and tags don't appear on the menu's category/tag pages (controlled by `[extra].main_sections`, default `["blog"]`). The resume page is likewise kept out of the blog list, but it shares the same sidebar/top-bar shell.
 
 ## Inspirations
 

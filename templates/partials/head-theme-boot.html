@@ -6,9 +6,12 @@
    # Context: config only.
    ############################################################################ #}
 <script>
-window.ELYSIA_FONTS = {% if config.extra.style is defined and config.extra.style.fonts is defined %}{{ config.extra.style.fonts | json_encode() | safe }}{% else %}{}{% endif %};
-window.ELYSIA_DEFAULT_FONT = {% if config.extra.style is defined and config.extra.style.default_font is defined %}{{ config.extra.style.default_font | json_encode() | safe }}{% else %}""{% endif %};
-(function(){try{
+(function(){
+  var root = document.documentElement;
+  try { window.ELYSIA_FONTS = JSON.parse(root.getAttribute('data-elysia-fonts') || '{}'); }
+  catch (e) { window.ELYSIA_FONTS = {}; }
+  window.ELYSIA_DEFAULT_FONT = root.getAttribute('data-elysia-default-font') || '';
+  try {
   var l=localStorage.getItem('elysia-layout');
   if(l==='side'||l==='top') document.documentElement.setAttribute('data-layout',l);
   var t=localStorage.getItem('elysia-theme');

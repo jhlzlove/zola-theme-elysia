@@ -4,7 +4,7 @@
  * wired by search-core.js; this file only queries Algolia and renders hits,
  * plus the dedicated search page (search.html) which has no Pagefind equivalent.
  */
-import { qs, escapeHtml, debounce, bindOverlay } from './search-core.js';
+import { qs, escapeHtml, debounce, bindOverlay, i18n, format } from './search-core.js';
 
 const ROOT_ID = 'searchRoot';
 const PAGE_INPUT_ID = 'searchPageInput';
@@ -18,7 +18,7 @@ function getConfig() {
   const apiKey = root.getAttribute('data-api-key') || '';
   const indexName = root.getAttribute('data-index-name') || '';
   const hitsPerPage = parseInt(root.getAttribute('data-hits-per-page') || '8', 10);
-  const placeholder = root.getAttribute('data-placeholder') || '搜索...';
+  const placeholder = root.getAttribute('data-placeholder') || i18n('search_placeholder', 'Search...');
   const powered = root.getAttribute('data-powered');
   if (!appId || !apiKey || !indexName) return null;
   return { appId, apiKey, indexName, hitsPerPage, placeholder, powered: powered !== 'false' };
@@ -58,7 +58,7 @@ function getCrawlerTitle(hit) {
       if (hit.hierarchy[lvl]) return hit.hierarchy[lvl];
     }
   }
-  return hit.title || hit.objectID || '无标题';
+  return hit.title || hit.objectID || i18n('search_untitled', 'Untitled');
 }
 
 function getCrawlerHighlight(hit) {
@@ -81,6 +81,14 @@ function getCrawlerBreadcrumb(hit) {
   return uniq.slice(0, 3).join(' › ');
 }
 
+/* Algolia highlight/snippet values may contain the provider's <mark> tags.
+   Keep those, escape everything else so indexed content cannot inject HTML. */
+function sanitizeHighlight(html) {
+  return String(html || '').replace(/<[^>]*>/g, tag => {
+    return /^<\/?mark>$/i.test(tag) ? tag.toLowerCase() : escapeHtml(tag);
+  });
+}
+
 function formatUrl(hit) {
   let url = hit.url || hit.permalink || hit.path || hit.slug || '#';
   if (hit.anchor && url.indexOf('#') === -1) url += '#' + hit.anchor;
@@ -90,7 +98,7 @@ function formatUrl(hit) {
 function renderHits(hits, container) {
   if (!container) return;
   if (!hits || hits.length === 0) {
-    container.innerHTML = '<div class="search__empty">未找到 “' + escapeHtml(lastQuery) + '” 相关结果</div>';
+    container.innerHTML = '<div class="search__empty">' + escapeHtml(format(i18n('search_no_results', 'No results for “{query}”'), { query: lastQuery })) + '</div>';
     return;
   }
   container.innerHTML = hits.map(function (hit) {
@@ -112,21 +120,23 @@ function renderHits(hits, container) {
       if (summaryHtml && summaryHtml.indexOf('<mark>') === -1) summaryHtml = escapeHtml(summaryHtml);
     } else {
       // Manual push records: expects title + content/summary
-      const titleRaw = hit.title || '无标题';
+      const titleRaw = hit.title || i18n('search_untitled', 'Untitled');
       titleHtml = getHighlight(hit, 'title', titleRaw);
       summaryHtml = getHighlight(hit, 'content', hit.summary || hit.description || hit.excerpt || hit.content || '');
     }
 
     const cleanSummary = summaryHtml ? (summaryHtml.length > 180 ? summaryHtml.slice(0, 180) + '…' : summaryHtml) : '';
+    const cleanTitle = sanitizeHighlight(titleHtml);
+    const cleanSummarySafe = sanitizeHighlight(cleanSummary);
     const date = hit.date ? new Date(hit.date * 1000).toISOString().slice(0, 10) : (hit.year || hit.date_str || '');
     const typeBadge = isCrawler && hit.type && hit.type !== 'content'
       ? '<span style="font-size:10px;padding:1px 5px;border:1px solid var(--border);border-radius:999px;background:var(--bg-muted);margin-left:6px">' + escapeHtml(hit.type) + '</span>'
       : '';
 
     return '<a class="search__hit" href="' + escapeHtml(url) + '" role="option">'
-      + '<div class="search__hit-title">' + titleHtml + typeBadge + '</div>'
+      + '<div class="search__hit-title">' + cleanTitle + typeBadge + '</div>'
       + (breadcrumb ? '<div class="search__hit-desc" style="font-size:11px;opacity:.8">' + escapeHtml(breadcrumb) + '</div>' : '')
-      + (cleanSummary ? '<div class="search__hit-desc">' + cleanSummary + '</div>' : '')
+      + (cleanSummarySafe ? '<div class="search__hit-desc">' + cleanSummarySafe + '</div>' : '')
       + '<div class="search__hit-url">' + escapeHtml(url) + '</div>'
       + (date ? '<div class="search__hit-meta">' + escapeHtml(date) + '</div>' : '')
       + '</a>';
@@ -171,11 +181,11 @@ async function doSearch(query, hitsPerPage, container, statsEl) {
     if (statsEl) {
       const nb = res.nbHits || lastHits.length;
       const ms = res.processingTimeMS || 0;
-      statsEl.textContent = '找到 ' + nb + ' 条结果 · ' + ms + 'ms';
+      statsEl.textContent = format(i18n('search_results_count', '{count} results · {ms}ms'), { count: nb, ms: ms });
     }
   } catch (e) {
     console.error('[elysia] Algolia search error', e);
-    if (container) container.innerHTML = '<div class="search__empty">搜索出错，请稍后重试</div>';
+    if (container) container.innerHTML = '<div class="search__empty">' + escapeHtml(i18n('search_error', 'Search failed, please try again.')) + '</div>';
     showResults(container);
   }
 }
@@ -214,7 +224,7 @@ function wireOverlay(cfg) {
       input.setAttribute('aria-expanded', 'true');
     } catch (e) {
       console.error('[elysia] Algolia overlay search error', e);
-      results.innerHTML = '<div class="search__empty">搜索出错，请稍后重试</div>';
+      results.innerHTML = '<div class="search__empty">' + escapeHtml(i18n('search_error', 'Search failed, please try again.')) + '</div>';
       results.hidden = false;
     }
   }

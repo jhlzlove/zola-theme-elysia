@@ -11,8 +11,8 @@
     {% include "partials/site-search.html" %}
   </div>
 
-  {% if config.extra.features.year_progress | default(value=true) %}
-  <div class="year-progress" id="yearProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Year progress" tabindex="0">
+  {% if year_progress_on %}
+  <div class="year-progress" id="yearProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="{{ trans(key="year_progress_label", lang=cur_lang) }}" tabindex="0">
     <div class="year-progress__bar" id="yearProgressBar" style="width:0%"></div>
     <div class="year-progress__tooltip" id="yearProgressTip">—</div>
   </div>

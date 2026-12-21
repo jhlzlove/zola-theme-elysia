@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block title %}404 — {{ config.title }}{% endblock title %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
 <div style="text-align:center;padding:48px 16px">
-  <div style="font-size:4rem;font-weight:800;letter-spacing:-.04em;color:var(--border-strong)">404</div>
+  <div style="font-size:4rem;font-weight:800;letter-spacing:-.04em;color:var(--muted)">404</div>
   <h1 style="font-size:1.375rem;margin:10px 0 8px">{{ trans(key="not_found_title", lang=cur_lang) }}</h1>
   <p class="muted" style="margin-bottom:18px">{{ trans(key="not_found_desc", lang=cur_lang) }}</p>
-  <a class="nav-btn" href="{{ get_url(path="/", trailing_slash=true) | safe }}" style="display:inline-flex">{{ trans(key="back_home", lang=cur_lang) }}</a>
+  <a class="nav-btn" href="{{ get_url(path="/", trailing_slash=true) }}" style="display:inline-flex">{{ trans(key="back_home", lang=cur_lang) }}</a>
 </div>
 {% endblock content %}

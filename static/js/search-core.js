@@ -21,6 +21,18 @@ export function escapeHtml(s) {
   return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/* UI strings are rendered into window.ELYSIA_I18N by partials/site-scripts.html. */
+export function i18n(key, fallback) {
+  const dict = window.ELYSIA_I18N || {};
+  return typeof dict[key] === 'string' && dict[key] ? dict[key] : fallback;
+}
+
+export function format(str, vars) {
+  return String(str || '').replace(/\{(\w+)\}/g, function (_, key) {
+    return Object.prototype.hasOwnProperty.call(vars, key) ? vars[key] : '{' + key + '}';
+  });
+}
+
 export function debounce(fn, wait) {
   let t;
   return function () {

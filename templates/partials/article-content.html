@@ -6,7 +6,7 @@
    #   indent_size = 2      # 单位固定为 em，只写数字；省略时默认 2
    ############################################################################ #}
 {% set_global _article_indent = page.extra.indent_enable | default(value=false) %}
-{% set_global _article_indent_size = page.extra.indent_size | default(value=2) %}
+{% set_global _article_indent_size = page.extra.indent_size | default(value=2) | int %}
 
 {% set_global _article_content_class = "article__content" %}
 {% if _article_indent %}

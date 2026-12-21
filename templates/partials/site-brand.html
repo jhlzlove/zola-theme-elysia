@@ -4,11 +4,12 @@
    # Optional: brand_class = "brand" (sidebar) | "site-brand" (header)
    ############################################################################ #}
 {% set _brand_class = brand_class | default(value="brand") %}
-<a class="{{ _brand_class }}" href="{{ get_url(path="/", lang=cur_lang, trailing_slash=true) | safe }}">
+<a class="{{ _brand_class }}" href="{{ get_url(path="/", lang=cur_lang, trailing_slash=true) }}">
   <span class="brand__avatar-wrap" aria-hidden="true">
     <span class="brand__avatar brand__avatar--placeholder">{{ config.title | truncate(length=2, end="") | upper }}</span>
     {% if config.extra.avatar %}
-    <img class="brand__avatar brand__avatar--img" src="{{ get_url(path=config.extra.avatar) | safe }}" alt="" loading="lazy" onerror="this.remove()">
+    {% set _avatar_url = get_url(path=config.extra.avatar) %}
+    <img class="brand__avatar brand__avatar--img" src="{{ <safe_url value={_avatar_url} fallback="" allow_data="1"/> }}" alt="{{ config.extra.avatar_alt | default(value=config.title) }}" loading="lazy" onerror="this.remove()">
     {% endif %}
   </span>
   <span class="brand__text">

@@ -1,32 +1,66 @@
 {# ############################################################################
    # Elysia — base layout
-   # Only the document skeleton lives here. Everything reusable is a partial
-   # under templates/partials/, and templates/components.html holds the Tera
-   # components (Zola 0.23 / Tera2 — macros are no longer supported).
+   # Document skeleton only. A compact preamble normalises the optional config
+   # values that the shared partials rely on; all markup lives in partials/.
    #
-   # Blocks a child template may override:
-   #   title, head, sidebar, content, toc, toc_float, scripts
+   # Child blocks: title, head, sidebar_top, sidebar, content, scripts
    ############################################################################ #}
 
-{# ── Globals needed before the first partial renders ── #}
-{# Layout: "side" (default) or "top". Configured via [extra.style].layout;
-   visitors can still switch at runtime (localStorage), which is why both
-   navigation layouts are always rendered and html[data-layout] picks one. #}
+{# ── Global context (Tera2 includes do not share set_global state, so these
+   values must be resolved in the layout that exposes them). ── #}
 {%- set_global site_layout = "side" -%}
 {%- if config.extra.style is defined and config.extra.style.layout is defined and config.extra.style.layout == "top" -%}
   {%- set_global site_layout = "top" -%}
 {%- endif -%}
-{# Lightbox: [extra.features].lightbox_enable (default true) #}
-{%- set_global lightbox_on = true -%}
-{%- if config.extra.features is defined and config.extra.features.lightbox_enable is defined -%}
-  {%- set_global lightbox_on = config.extra.features.lightbox_enable -%}
+
+{%- set_global asset_v = "1" -%}
+{%- if config.extra.assets is defined and config.extra.assets.version is defined -%}
+  {%- set_global asset_v = config.extra.assets.version -%}
 {%- endif -%}
-{# ── Current language ──
-   Must be resolved before <head>: child templates use it in `block title` and
-   `block head`. Precedence mirrors Zola's own, with the URL prefix winning last:
-   1. template `lang`  2. page.lang / section.lang  3. a configured language
-   prefix in the URL. zh (/blog/) and en (/en/blog/) therefore always agree with
-   the link the visitor actually clicked. #}
+
+{%- set_global default_palette = "default" -%}
+{%- if config.extra.style is defined and config.extra.style.default_palette is defined -%}
+  {%- set_global default_palette = config.extra.style.default_palette -%}
+{%- endif -%}
+
+{%- set_global main_sections = ["blog"] -%}
+{%- if config.extra.main_sections is defined -%}
+  {%- set_global main_sections = config.extra.main_sections -%}
+{%- endif -%}
+
+{%- set_global language_names = {} -%}
+{%- if config.extra.language_names is defined -%}
+  {%- set_global language_names = config.extra.language_names -%}
+{%- endif -%}
+
+{%- set_global lightbox_on = true -%}
+{%- set_global toc_on = true -%}
+{%- set_global reading_time_on = true -%}
+{%- set_global code_line_numbers = true -%}
+{%- set_global year_progress_on = true -%}
+{%- set_global i18n_enabled = true -%}
+{%- if config.extra.features is defined -%}
+  {%- if config.extra.features.lightbox_enable is defined -%}{%- set_global lightbox_on = config.extra.features.lightbox_enable -%}{%- endif -%}
+  {%- if config.extra.features.toc is defined -%}{%- set_global toc_on = config.extra.features.toc -%}{%- endif -%}
+  {%- if config.extra.features.show_reading_time is defined -%}{%- set_global reading_time_on = config.extra.features.show_reading_time -%}{%- endif -%}
+  {%- if config.extra.features.code_line_numbers is defined -%}{%- set_global code_line_numbers = config.extra.features.code_line_numbers -%}{%- endif -%}
+  {%- if config.extra.features.year_progress is defined -%}{%- set_global year_progress_on = config.extra.features.year_progress -%}{%- endif -%}
+  {%- if config.extra.features.i18n is defined -%}{%- set_global i18n_enabled = config.extra.features.i18n -%}{%- endif -%}
+{%- endif -%}
+
+{# Lightbox/KaTeX assets are only requested on pages that can use them:
+   body images/galleries and pages whose content contains math delimiters. #}
+{%- set_global lightbox_needed = lightbox_on and (
+  (page is defined and page.content and ("<img" in page.content or "data-component=\"gallery\"" in page.content))
+  or (section is defined and section.content and ("<img" in section.content or "data-component=\"gallery\"" in section.content))
+) -%}
+{%- set_global katex_needed = false -%}
+{%- if config.extra.features is defined and config.extra.features.katex_enable -%}
+  {%- set_global katex_needed = (page is defined and page.content and "$" in page.content)
+    or (section is defined and section.content and "$" in section.content) -%}
+{%- endif -%}
+
+{# Current language: template `lang`, then page/section, then URL prefix. #}
 {%- set_global cur_lang = lang | default(value=config.default_language) -%}
 {%- if page is defined and page.lang is defined and page.lang -%}
   {%- set_global cur_lang = page.lang -%}
@@ -41,76 +75,74 @@
     {%- set_global cur_lang = _first -%}
   {%- endif -%}
 {%- endif -%}
+
+{# Article outline. Pages opt in by default; sections opt in via extra.toc. #}
+{%- set_global toc = [] -%}
+{%- if page is defined and page.toc is defined -%}
+  {%- set_global toc = page.toc -%}
+{%- elif section is defined and section.toc is defined -%}
+  {%- set_global toc = section.toc -%}
+{%- endif -%}
+{%- set_global toc_locked = page is defined and page.extra.encrypted | default(value=false) -%}
+{%- set_global show_toc = page is defined -%}
+{%- if page is defined and page.extra.toc is defined -%}
+  {%- set_global show_toc = page.extra.toc -%}
+{%- elif section is defined and section.extra.toc | default(value=false) -%}
+  {%- set_global show_toc = true -%}
+{%- endif -%}
+
+{# Search provider resolution. #}
+{%- set_global search_enabled = true -%}
+{%- set_global search_provider = "pagefind" -%}
+{%- set_global search_hits = 8 -%}
+{%- set_global search_hits_page = 12 -%}
+{%- set_global search_ph_key = "search_placeholder" -%}
+{%- set_global pf_dir = "pagefind/" -%}
+{%- if config.extra.search is defined -%}
+  {%- if config.extra.search.enable is defined -%}{%- set_global search_enabled = config.extra.search.enable -%}{%- endif -%}
+  {%- if config.extra.search.provider is defined and config.extra.search.provider != "" -%}{%- set_global search_provider = config.extra.search.provider -%}{%- endif -%}
+  {%- if config.extra.search.hits_per_page is defined -%}
+    {%- set_global search_hits = config.extra.search.hits_per_page -%}
+    {%- set_global search_hits_page = config.extra.search.hits_per_page -%}
+  {%- endif -%}
+  {%- if config.extra.search.placeholder is defined and config.extra.search.placeholder != "" -%}{%- set_global search_ph_key = config.extra.search.placeholder -%}{%- endif -%}
+  {%- if config.extra.search.pagefind_path is defined and config.extra.search.pagefind_path != "" -%}{%- set_global pf_dir = config.extra.search.pagefind_path -%}{%- endif -%}
+{%- endif -%}
+{%- set_global search_ph = trans(key=search_ph_key, lang=cur_lang) -%}
+{%- if not pf_dir is ending_with(pat="/") -%}{%- set_global pf_dir = pf_dir ~ "/" -%}{%- endif -%}
+{%- set_global pf_js = get_url(path=pf_dir ~ "pagefind.js") -%}
+{%- set_global pf_dir_url = get_url(path=pf_dir, trailing_slash=true) -%}
+{%- set_global pf_ui_js = get_url(path=pf_dir ~ "pagefind-ui.js") -%}
+{%- set_global pf_ui_css = get_url(path=pf_dir ~ "pagefind-ui.css") -%}
+{%- set_global search_algolia = config.extra.search is defined and config.extra.search.algolia is defined -%}
+{%- set_global search_use_algolia = false -%}
+{%- if search_enabled and search_provider == "algolia" and search_algolia -%}
+  {%- if config.extra.search.algolia.app_id is defined and config.extra.search.algolia.app_id != ""
+        and config.extra.search.algolia.api_key is defined and config.extra.search.algolia.api_key != ""
+        and config.extra.search.algolia.index_name is defined and config.extra.search.algolia.index_name != "" -%}
+    {%- set_global search_use_algolia = true -%}
+  {%- endif -%}
+{%- endif -%}
+{%- set_global search_use_pagefind = search_enabled and search_provider == "pagefind" -%}
+{%- set_global search_powered = false -%}
+{%- if search_use_algolia -%}
+  {%- set_global search_powered = true -%}
+  {%- if config.extra.search.algolia.show_powered_by is defined -%}
+    {%- set_global search_powered = config.extra.search.algolia.show_powered_by -%}
+  {%- endif -%}
+{%- endif -%}
 <!DOCTYPE html>
-<html lang="{{ lang | default(value=config.default_language) }}" data-theme="light" data-layout="{{ site_layout }}" data-palette="{% if config.extra.style is defined %}{{ config.extra.style.default_palette | default(value="default") }}{% else %}default{% endif %}" data-code-line-numbers="{% if config.extra.features.code_line_numbers is defined %}{{ config.extra.features.code_line_numbers }}{% else %}true{% endif %}">
+<html lang="{{ cur_lang }}" data-theme="light" data-layout="{{ site_layout }}" data-palette="{{ default_palette }}" data-code-line-numbers="{{ code_line_numbers }}" data-i18n-theme-dark="{{ trans(key="theme_to_dark", lang=cur_lang) }}" data-i18n-theme-light="{{ trans(key="theme_to_light", lang=cur_lang) }}" data-i18n-copy-code="{{ trans(key="copy_code", lang=cur_lang) }}" data-i18n-copied-code="{{ trans(key="copied_code", lang=cur_lang) }}" data-i18n-year-progress="{{ trans(key="year_progress", lang=cur_lang) }}" data-i18n-load-all-done="{{ trans(key="load_all_done", lang=cur_lang) }}" data-i18n-audio-play="{{ trans(key="audio_play", lang=cur_lang) }}" data-i18n-audio-pause="{{ trans(key="audio_pause", lang=cur_lang) }}" data-i18n-audio-expand="{{ trans(key="audio_expand", lang=cur_lang) }}" data-i18n-audio-collapse="{{ trans(key="audio_collapse", lang=cur_lang) }}" data-elysia-fonts="{% if config.extra.style is defined and config.extra.style.fonts is defined %}{{ config.extra.style.fonts | json_encode() }}{% else %}{}{% endif %}" data-elysia-default-font="{% if config.extra.style is defined and config.extra.style.default_font is defined %}{{ config.extra.style.default_font }}{% endif %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <title>{% block title %}{% if page and page.title %}{{ page.title }} — {% elif section and section.title %}{{ section.title }} — {% endif %}{{ config.title }}{% endblock title %}</title>
+  <title>{% block title %}{% if page is defined and page.title %}{{ page.title }} — {% elif section is defined and section.title %}{{ section.title }} — {% endif %}{{ config.title }}{% endblock title %}</title>
   {% include "partials/head-theme-boot.html" %}
   {% include "partials/head-meta.html" %}
   {% include "partials/head-style.html" %}
-
-  {# ── Config normalisation ──
-     Tera2 raises when a field is missing, so every optional config field is
-     funnelled through `is defined` here and reused as a global by the partials
-     below. i18n covers the language switcher visibility only; text resolution
-     always goes through trans(). #}
-  {%- set_global i18n_enabled = true -%}
-  {%- if config.extra.features is defined and config.extra.features.i18n is defined -%}
-    {%- set_global i18n_enabled = config.extra.features.i18n -%}
-  {%- endif -%}
-  {%- set_global search_enabled = true -%}
-  {%- if config.extra.search is defined and config.extra.search.enable is defined -%}
-    {%- set_global search_enabled = config.extra.search.enable -%}
-  {%- endif -%}
-  {%- set_global search_provider = "pagefind" -%}
-  {%- if config.extra.search is defined and config.extra.search.provider is defined and config.extra.search.provider != "" -%}
-    {%- set_global search_provider = config.extra.search.provider -%}
-  {%- endif -%}
-  {%- set_global search_hits = 8 -%}
-  {%- set_global search_hits_page = 12 -%}
-  {%- if config.extra.search is defined and config.extra.search.hits_per_page is defined -%}
-    {%- set_global search_hits = config.extra.search.hits_per_page -%}
-    {%- set_global search_hits_page = config.extra.search.hits_per_page -%}
-  {%- endif -%}
-  {%- set_global search_ph_key = "search_placeholder" -%}
-  {%- if config.extra.search is defined and config.extra.search.placeholder is defined and config.extra.search.placeholder != "" -%}
-    {%- set_global search_ph_key = config.extra.search.placeholder -%}
-  {%- endif -%}
-  {%- set_global search_ph = trans(key=search_ph_key, lang=lang | default(value=config.default_language)) -%}
-  {# Pagefind bundle directory — `pagefind_extended --site public` output #}
-  {%- set_global pf_dir = "pagefind/" -%}
-  {%- if config.extra.search is defined and config.extra.search.pagefind_path is defined and config.extra.search.pagefind_path != "" -%}
-    {%- set_global pf_dir = config.extra.search.pagefind_path -%}
-  {%- endif -%}
-  {%- if not pf_dir is ending_with(pat="/") -%}{%- set_global pf_dir = pf_dir ~ "/" -%}{%- endif -%}
-  {%- set_global pf_js = get_url(path=pf_dir ~ "pagefind.js") -%}
-  {%- set_global pf_dir_url = get_url(path=pf_dir, trailing_slash=true) -%}
-  {%- set_global pf_ui_js = get_url(path=pf_dir ~ "pagefind-ui.js") -%}
-  {%- set_global pf_ui_css = get_url(path=pf_dir ~ "pagefind-ui.css") -%}
-  {%- set_global search_algolia = config.extra.search is defined and config.extra.search.algolia is defined -%}
-  {%- set_global search_use_algolia = false -%}
-  {%- if search_enabled and search_provider == "algolia" and search_algolia -%}
-    {%- if config.extra.search.algolia.app_id is defined and config.extra.search.algolia.app_id != "" -%}
-      {%- if config.extra.search.algolia.api_key is defined and config.extra.search.algolia.api_key != "" -%}
-        {%- if config.extra.search.algolia.index_name is defined and config.extra.search.algolia.index_name != "" -%}
-          {%- set_global search_use_algolia = true -%}
-        {%- endif -%}
-      {%- endif -%}
-    {%- endif -%}
-  {%- endif -%}
-  {%- set_global search_use_pagefind = search_enabled and search_provider == "pagefind" -%}
-  {%- set_global search_powered = false -%}
-  {%- if search_use_algolia -%}
-    {%- set_global search_powered = true -%}
-    {%- if config.extra.search.algolia.show_powered_by is defined -%}
-      {%- set_global search_powered = config.extra.search.algolia.show_powered_by -%}
-    {%- endif -%}
-  {%- endif -%}
   {% if search_use_pagefind %}
-  <script type="module" src="{{ get_url(path="js/pagefind-search.js") | safe }}?v=20261127"></script>
+  <script type="module" src="{{ get_url(path="js/pagefind-search.js") }}?v={{ asset_v }}"></script>
   {% endif %}
   {% block head %}{% endblock head %}
 </head>
@@ -121,15 +153,9 @@
 {% include "partials/search-overlay.html" %}
 
 <div class="shell">
-  {# ── Sidebar: desktop side layout + mobile drawer in both layouts ── #}
   <aside class="sidebar is-collapsed" id="sidebar" aria-label="{{ trans(key="sidebar_label", lang=cur_lang) }}">
     <div class="sidebar__panel" id="sidebarPanel">
-      {# Scrollable navigation/search/tree area; the footer below stays pinned. #}
       <div class="sidebar__scroll">
-        {# Head: brand + search + the current page's own sidebar header (the wiki
-           project switcher). It becomes sticky only where the sidebar holds a
-           long tree — see `.sidebar__scroll:has(.wiki-side-nav) .sidebar__head`
-           in style.css — so other pages keep the old scrolling behaviour. #}
         <div class="sidebar__head">
           {% set brand_class = "brand" %}
           {% include "partials/site-brand.html" %}
@@ -143,29 +169,33 @@
   </aside>
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 
-  {# ── Main ── #}
   <main class="main" id="main">
     <div class="main__inner">
       {% block content %}{% endblock content %}
       {% include "partials/site-footer.html" %}
     </div>
   </main>
-  {% block toc %}{% endblock toc %}
+
+  {% if toc_on and show_toc and not toc_locked and toc | length > 0 %}
+  {% include "partials/toc-aside.html" %}
+  {% endif %}
 </div>
 
 <button class="to-top" id="toTop" aria-label="{{ trans(key="back_to_top", lang=cur_lang) }}">
   {{ <icon name="chevron-up"/> }}
 </button>
 
-{# Floating article TOC — panel content is emitted by each page template via
-   block toc_float; the wiki left tree is unaffected. #}
-<button class="toc-float-btn" id="tocFloatBtn" aria-label="{{ trans(key="toc_float_label", lang=cur_lang) }}" aria-expanded="false" aria-controls="tocFloatPanel" hidden>
+{% if toc_on and show_toc and not toc_locked and toc | length > 0 %}
+<button class="toc-float-btn" id="tocFloatBtn" type="button" aria-label="{{ trans(key="toc_float_label", lang=cur_lang) }}" aria-expanded="false" aria-controls="tocFloatPanel">
   {{ <icon name="toc" width="18" height="18"/> }}
 </button>
 <div class="toc-float-panel" id="tocFloatPanel" hidden role="dialog" aria-label="{{ trans(key="toc_float_label", lang=cur_lang) }}">
   <div class="toc-float-panel__title">{{ trans(key="toc_title", lang=cur_lang) }}</div>
-  <nav class="toc toc--float" id="tocFloatNav" aria-label="{{ trans(key="toc_title", lang=cur_lang) }}">{% block toc_float %}{% endblock toc_float %}</nav>
+  <nav class="toc toc--float" id="tocFloatNav" aria-label="{{ trans(key="toc_title", lang=cur_lang) }}">
+    {% include "partials/toc-list.html" %}
+  </nav>
 </div>
+{% endif %}
 
 {% include "partials/site-scripts.html" %}
 {% block scripts %}{% endblock scripts %}

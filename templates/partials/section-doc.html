@@ -1,0 +1,10 @@
+{# ############################################################################
+   # Shared: plain section document (title + description + rendered body).
+   # Used by friends, links and any section that is just a page of prose.
+   ############################################################################ #}
+{% set page_header_title = section.title %}
+{% set page_header_description = section.description | default(value="") %}
+{% include "partials/page-header.html" %}
+{% if section.content %}
+<div class="article__content" id="articleContent">{{ section.content | safe }}</div>
+{% endif %}

@@ -6,7 +6,7 @@
  * Interaction code (sidebar dropdown, overlay, keyboard, a11y) lives in
  * search-core.js; this file only knows how to query Pagefind and render hits.
  */
-import { qs, escapeHtml, bindOverlay } from './search-core.js';
+import { qs, escapeHtml, bindOverlay, i18n, format } from './search-core.js';
 
 /* "/repo/" style base path derived from the absolute site root rendered by Tera. */
 function basePathOf(siteRoot) {
@@ -58,20 +58,20 @@ async function pf(bundle) {
 }
 
 function missingNotice() {
-  return '<div class="search__empty">本地搜索索引缺失，请先运行 <code>pagefind_extended --site public</code> 生成索引（中文必须用 extended）</div>';
+  return '<div class="search__empty">' + escapeHtml(i18n('search_index_missing', 'The local search index is missing. Run pagefind_extended --site public after the build.')) + '</div>';
 }
 
 function renderHits(items, container, basePath, query) {
   if (!container) return;
   if (!items || items.length === 0) {
     container.innerHTML = query
-      ? '<div class="search__empty">未找到 “' + escapeHtml(query) + '” 相关结果</div>'
-      : '<div class="search__empty">输入关键词搜索文章与知识库</div>';
+      ? '<div class="search__empty">' + escapeHtml(format(i18n('search_no_results', 'No results for “{query}”'), { query: query })) + '</div>'
+      : '<div class="search__empty">' + escapeHtml(i18n('search_empty_hint', 'Type a keyword to search posts and wiki pages')) + '</div>';
     return;
   }
   container.innerHTML = items.map(function (d) {
     const pageUrl = fixUrl(d.url || '#', basePath);
-    const title = (d.meta && d.meta.title) || (d.sub_results && d.sub_results[0] && d.sub_results[0].title) || d.url || '无标题';
+    const title = (d.meta && d.meta.title) || (d.sub_results && d.sub_results[0] && d.sub_results[0].title) || d.url || i18n('search_untitled', 'Untitled');
     // 主链接直达最匹配的小节锚点（sub_results 按相关度排序），无锚点时回退页面顶部
     let url = pageUrl;
     let excerpt = d.excerpt;
@@ -94,7 +94,7 @@ async function runSearch(query, ctx, container, opts) {
   if (!container) return;
   const loading = !!(opts && opts.loading);
   if (loading) {
-    container.innerHTML = '<div class="search__empty">搜索中…</div>';
+    container.innerHTML = '<div class="search__empty">' + escapeHtml(i18n('search_loading', 'Searching…')) + '</div>';
     container.hidden = false;
   }
   const mod = await pf(ctx.bundle);
@@ -110,7 +110,7 @@ async function runSearch(query, ctx, container, opts) {
     container.hidden = false;
   } catch (e) {
     console.error('[elysia] pagefind search error', e);
-    container.innerHTML = '<div class="search__empty">搜索出错，请稍后重试</div>';
+    container.innerHTML = '<div class="search__empty">' + escapeHtml(i18n('search_error', 'Search failed, please try again.')) + '</div>';
     container.hidden = false;
   }
 }

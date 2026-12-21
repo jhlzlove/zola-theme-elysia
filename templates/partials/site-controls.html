@@ -5,8 +5,7 @@
    # Settings: layout (side/top), palette, font, language.
    # Context: cur_lang, config.
    ############################################################################ #}
-{% set _i18n_on = true %}
-{% if config.extra.features is defined and config.extra.features.i18n is defined %}{% set _i18n_on = config.extra.features.i18n %}{% endif %}
+{% set _i18n_on = i18n_enabled %}
 <div class="site-controls">
   {# Light/dark only — the icon JS swaps .js-icon-sun / .js-icon-moon. #}
   <button class="icon-btn js-theme-toggle" type="button" aria-label="{{ trans(key="theme_toggle", lang=cur_lang) }}" title="{{ trans(key="theme_toggle", lang=cur_lang) }}">
@@ -65,17 +64,17 @@
           {% set _default_code = config.default_language %}
           {% set _default_href = get_url(path="/", trailing_slash=true) %}
           {% if page is defined %}
-            {% if page.lang is defined and page.lang == _default_code %}{% set _default_href = page.permalink | safe %}{% endif %}
-            {% if page.translations is defined %}{% for t in page.translations %}{% if t.lang == _default_code %}{% set_global _default_href = t.permalink | safe %}{% endif %}{% endfor %}{% endif %}
+            {% if page.lang is defined and page.lang == _default_code %}{% set _default_href = page.permalink %}{% endif %}
+            {% if page.translations is defined %}{% for t in page.translations %}{% if t.lang == _default_code %}{% set_global _default_href = t.permalink %}{% endif %}{% endfor %}{% endif %}
           {% elif section is defined %}
-            {% if section.lang is defined and section.lang == _default_code %}{% set _default_href = section.permalink | safe %}{% endif %}
-            {% if section.translations is defined %}{% for t in section.translations %}{% if t.lang == _default_code %}{% set_global _default_href = t.permalink | safe %}{% endif %}{% endfor %}{% endif %}
+            {% if section.lang is defined and section.lang == _default_code %}{% set _default_href = section.permalink %}{% endif %}
+            {% if section.translations is defined %}{% for t in section.translations %}{% if t.lang == _default_code %}{% set_global _default_href = t.permalink %}{% endif %}{% endfor %}{% endif %}
           {% endif %}
-          <a class="settings-lang{% if cur_lang == _default_code %} is-active{% endif %}" href="{{ _default_href | safe }}"{% if cur_lang == _default_code %} aria-current="page"{% endif %}>{% if _default_code == "zh" %}中文{% elif _default_code == "en" %}English{% else %}{{ _default_code }}{% endif %}</a>
+          <a class="settings-lang{% if cur_lang == _default_code %} is-active{% endif %}" href="{{ _default_href }}"{% if cur_lang == _default_code %} aria-current="page"{% endif %}>{{ language_names[_default_code] | default(value=_default_code) }}</a>
 
           {# Current non-default language — keep it visible in the switcher. #}
           {% if cur_lang != _default_code %}
-          <a class="settings-lang is-active" href="{{ current_url | default(value=_default_href) | safe }}" aria-current="page">{% if cur_lang == "zh" %}中文{% elif cur_lang == "en" %}English{% else %}{{ cur_lang }}{% endif %}</a>
+          <a class="settings-lang is-active" href="{{ current_url | default(value=_default_href) }}" aria-current="page">{{ language_names[cur_lang] | default(value=cur_lang) }}</a>
           {% endif %}
 
           {# Other languages. On localized pages Zola includes the default language
@@ -87,13 +86,13 @@
             {% if _code != _default_code and _code != cur_lang %}
             {% set_global _ctrl_lang_href = get_url(path=_code ~ "/", trailing_slash=true) %}
             {% if page is defined %}
-              {% if page.lang is defined and page.lang == _code %}{% set_global _ctrl_lang_href = page.permalink | safe %}{% endif %}
-              {% if page.translations is defined %}{% for t in page.translations %}{% if t.lang == _code %}{% set_global _ctrl_lang_href = t.permalink | safe %}{% endif %}{% endfor %}{% endif %}
+              {% if page.lang is defined and page.lang == _code %}{% set_global _ctrl_lang_href = page.permalink %}{% endif %}
+              {% if page.translations is defined %}{% for t in page.translations %}{% if t.lang == _code %}{% set_global _ctrl_lang_href = t.permalink %}{% endif %}{% endfor %}{% endif %}
             {% elif section is defined %}
-              {% if section.lang is defined and section.lang == _code %}{% set_global _ctrl_lang_href = section.permalink | safe %}{% endif %}
-              {% if section.translations is defined %}{% for t in section.translations %}{% if t.lang == _code %}{% set_global _ctrl_lang_href = t.permalink | safe %}{% endif %}{% endfor %}{% endif %}
+              {% if section.lang is defined and section.lang == _code %}{% set_global _ctrl_lang_href = section.permalink %}{% endif %}
+              {% if section.translations is defined %}{% for t in section.translations %}{% if t.lang == _code %}{% set_global _ctrl_lang_href = t.permalink %}{% endif %}{% endfor %}{% endif %}
             {% endif %}
-            <a class="settings-lang" href="{{ _ctrl_lang_href | safe }}">{% if _code == "zh" %}中文{% elif _code == "en" %}English{% else %}{{ _code }}{% endif %}</a>
+            <a class="settings-lang" href="{{ _ctrl_lang_href }}">{{ language_names[_code] | default(value=_code) }}</a>
             {% endif %}
           {% endfor %}
         </div>

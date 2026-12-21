@@ -1,112 +1,17 @@
 {# ############################################################################
-   # Wiki: 文章页（左侧纯目录 + 移动端折叠目录 + 本页大纲；无上一篇/下一篇）
-   # 路由：各 wiki 子目录 _index.md 的 page_template 指向此文件
+   # Wiki article layout: shared article shell. The sidebar keeps the normal
+   # site navigation and adds the current project's article tree below it.
    ############################################################################ #}
 {% extends "base.html" %}
 
-{% block title %}{{ page.title }} — {{ config.title }}{% endblock title %}
-
-{% block head %}
-  <meta property="og:title" content="{{ page.title }}">
-  <meta property="og:type" content="article">
-  <meta property="og:url" content="{{ page.permalink | safe }}">
-  {% if page.description %}<meta property="og:description" content="{{ page.description }}">{% endif %}
-{% endblock head %}
-
-{% block sidebar_top %}
-{% include "wiki/sidebar-head.html" %}
-{% endblock sidebar_top %}
-
 {% block sidebar %}
-{% include "wiki/sidebar.html" %}
+{% include "partials/section-tree.html" %}
 {% endblock sidebar %}
 
 {% block content %}
-{# # Wiki: 加密判定提前（大纲抑制与正文锁共用） #}
-{% set is_encrypted = page.extra.encrypted | default(value=false) %}
-<div class="content-area">
-  <div class="content-area__primary">
-    <article class="article">
-      <header class="article__header" data-pagefind-body>
-        {# # Wiki: 面包屑（替代侧栏「← 返回 Wiki」，data-pagefind-ignore 避免污染搜索索引） #}
-        {% include "partials/wiki-breadcrumb.html" %}
-        <h1 class="article__title">{{ page.title }}</h1>
-        <div class="article__meta">
-          {% if page.date %}<span>{{ <icon name="clock" width="14" height="14"/> }} {{ page.date | date(format="%Y-%m-%d") }}</span>{% endif %}
-          {% if page.updated %}<span>{{ trans(key="article_updated", lang=cur_lang) }} {{ page.updated | date(format="%Y-%m-%d") }}</span>{% endif %}
-          {% if config.extra.features.show_reading_time %}<span>{{ <icon name="edit" width="14" height="14"/> }} {{ page.reading_time }}{{ trans(key="reading_time_minutes", lang=cur_lang) }} · {{ page.word_count }}{{ trans(key="reading_time_words", lang=cur_lang) }}</span>{% endif %}
-          {% if page.extra.author %}<span>{{ trans(key="article_author", lang=cur_lang) }} {{ page.extra.author }}</span>{% endif %}
-        </div>
-      </header>
-
-      {# # Wiki: 移动端折叠目录（自包含寻根，与左侧栏同树） #}
-      {% include "partials/wiki-mobile.html" %}
-
-      {# # Wiki: 加密锁 / 正文（首行缩进等正文容器逻辑见 partials/article-content.html） #}
-      {% if is_encrypted %}
-        <div class="encrypted" id="encryptedBox" data-password-key="{{ page.extra.password | default(value="") | safe }}" data-hint="{{ page.extra.password_hint | default(value="") | safe }}">
-          <div class="encrypted__icon">🔒</div>
-          <div class="encrypted__title">{{ trans(key="locked_title", lang=cur_lang) }}</div>
-          <div class="encrypted__desc">{{ trans(key="locked_desc", lang=cur_lang) }}{% if page.extra.password_hint %}{{ trans(key="locked_hint_prefix", lang=cur_lang) }}{{ page.extra.password_hint }}{{ trans(key="locked_hint_suffix", lang=cur_lang) }}{% endif %}</div>
-          <form class="encrypted__form" id="encryptedForm" onsubmit="return false">
-            <input class="encrypted__input" id="encryptedInput" type="password" placeholder="{{ trans(key="password_placeholder", lang=cur_lang) }}" autocomplete="off" aria-label="{{ trans(key="password_label", lang=cur_lang) }}">
-            <button class="encrypted__btn" id="encryptedBtn" type="submit">{{ trans(key="password_unlock", lang=cur_lang) }}</button>
-          </form>
-          <div class="encrypted__error" id="encryptedError" role="alert">{{ trans(key="password_error", lang=cur_lang) }}</div>
-        </div>
-      {% endif %}
-      {% include "partials/article-content.html" %}
-    </article>
-
-    {# # Wiki: 许可声明（正文末，随内容进 RSS） #}
-    {% include "partials/license.html" %}
-
-    {# # Wiki: 评论区（与 blog 共用 partial） #}
-    {% include "partials/comments.html" %}
-  </div>
-</div>
+{% set article_kind = "wiki" %}
+{% include "partials/article-page.html" %}
 {% endblock content %}
-
-{% block toc_float %}
-{# # Wiki: 悬浮大纲（仅窄屏显示；桌面端走下方右侧 aside；左侧 wiki 目录不受影响） #}
-{% set toc_locked = page.extra.encrypted | default(value=false) %}
-{% if not toc_locked and config.extra.features.toc | default(value=true) and page.toc | length > 0 %}
-{% set toc = page.toc %}
-{% include "partials/toc-list.html" %}
-{% endif %}
-{% endblock toc_float %}
-
-{% block toc %}
-{# # Wiki: 桌面端右侧大纲（窄屏隐藏，走悬浮按钮） #}
-{% set toc_locked = page.extra.encrypted | default(value=false) %}
-{% if not toc_locked and config.extra.features.toc | default(value=true) and page.toc | length > 0 %}
-<aside class="toc-aside" id="tocAside" aria-label="{{ trans(key="toc_title", lang=cur_lang) }}">
-    <nav class="toc" id="toc">
-      <div class="toc__title">{{ <icon name="toc" width="14" height="14"/> }} {{ trans(key="toc_title", lang=cur_lang) }}</div>
-      <ol class="toc__list">
-        {% for h1 in page.toc %}
-          <li>
-            <a href="{{ h1.permalink | safe }}">{{ h1.title }}</a>
-            {% if h1.children %}
-              <ol class="toc__list toc__list--h3">
-                {% for h2 in h1.children %}
-                  <li><a href="{{ h2.permalink | safe }}">{{ h2.title }}</a>
-                    {% if h2.children %}
-                      <ol class="toc__list toc__list--h4">
-                        {% for h3 in h2.children %}<li><a href="{{ h3.permalink | safe }}">{{ h3.title }}</a></li>{% endfor %}
-                      </ol>
-                    {% endif %}
-                  </li>
-                {% endfor %}
-              </ol>
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ol>
-    </nav>
-  </aside>
-{% endif %}
-{% endblock toc %}
 
 {% block scripts %}
 {% include "partials/comments-scripts.html" %}

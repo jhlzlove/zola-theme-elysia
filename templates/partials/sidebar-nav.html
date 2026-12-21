@@ -1,94 +1,12 @@
 {# ############################################################################
-   # Shared: sidebar navigation — [[extra.nav]] with optional children
-   # Context: cur_lang / current_path (set by base.html)
-   # URL + label resolution lives in components-nav.html; this file only
-   # renders the sidebar markup. Groups expand in place; active groups start
-   # expanded.
+   # Shared: sidebar navigation shell. All item rendering lives in the
+   # nav_tree component (components-nav.html), shared with the top bar.
    ############################################################################ #}
-{% set nav_items = [] %}
-{% if config.extra.nav is defined %}
-  {% set nav_items = config.extra.nav %}
-{% elif config.extra.menus is defined %}
-  {% set nav_items = config.extra.menus %}
-{% endif %}
+{% set nav_items = config.extra.nav | default(value=[]) %}
 {% if nav_items | length > 0 %}
-<nav class="side-nav" aria-label="Primary">
+<nav class="side-nav" aria-label="{{ trans(key="primary_nav", lang=cur_lang) }}">
   <ul class="side-nav__list">
-  {% for item in nav_items %}
-    {% set raw_url = item.url | default(value="") %}
-    {% set item_external_raw = <nav_external url={raw_url}/> %}
-    {% set item_external = item_external_raw == "1" %}
-    {% set item_path = <nav_path url={raw_url} cur_lang={cur_lang} default_lang={config.default_language}/> %}
-    {% set item_href = <nav_href url={raw_url} cur_lang={cur_lang} default_lang={config.default_language}/> %}
-    {% set item_label = <nav_label name={item.name | default(value="")} key={item.name_key | default(value="")} cur_lang={cur_lang}/> %}
-    {% set item_active = current_path is defined and current_path == item_path %}
-    {% if not item_external and raw_url != "" and raw_url != "/" and current_path is defined and current_path is starting_with(pat=item_path) %}
-      {% set item_active = true %}
-    {% endif %}
-    {# children: configured inline, or generated from content when children_from is set #}
-    {% set auto_children = item.children_from | default(value="") %}
-    {% set configured_children = item.children | default(value=[]) %}
-    {% set has_children = configured_children | length > 0 or auto_children != "" %}
-    <li class="side-nav__item">
-    {% if has_children %}
-      {# A group is "open" when the current page lives inside it. #}
-      {% set_global _side_group_active = item_active %}
-      {% for child in configured_children %}
-        {% set child_url = child.url | default(value="") %}
-        {% set child_path = <nav_path url={child_url} cur_lang={cur_lang} default_lang={config.default_language}/> %}
-        {% set child_external_raw = <nav_external url={child_url}/> %}
-        {% set child_active = current_path is defined and current_path == child_path %}
-        {% if child_external_raw != "1" and child_url != "" and child_url != "/" and current_path is defined and current_path is starting_with(pat=child_path) %}
-          {% set child_active = true %}
-        {% endif %}
-        {% if child_active %}{% set_global _side_group_active = true %}{% endif %}
-      {% endfor %}
-      <div class="side-nav__group{% if _side_group_active %} is-open has-active{% endif %}" data-nav-group>
-        <div class="side-nav__group-head">
-          {% if raw_url != "" %}
-          <a class="side-nav__link{% if item_active %} is-active{% endif %}" href="{{ item_href | safe }}"{% if item_active %} aria-current="page"{% endif %}{% if item_external %} target="_blank" rel="noopener"{% endif %}>
-          {% else %}
-          <button class="side-nav__link side-nav__group-btn js-nav-group-toggle" type="button" aria-expanded="{% if _side_group_active %}true{% else %}false{% endif %}">
-          {% endif %}
-            {% if item.icon is defined and item.icon != "" %}<span class="side-nav__icon" aria-hidden="true">{{ item.icon }}</span>{% endif %}
-            <span class="side-nav__label">{{ item_label }}</span>
-          {% if raw_url != "" %}</a>{% else %}</button>{% endif %}
-          <button class="side-nav__group-toggle js-nav-group-toggle" type="button" aria-expanded="{% if _side_group_active %}true{% else %}false{% endif %}" aria-label="{{ item_label }}">
-            {{ <icon name="chevron-down" width="15" height="15"/> }}
-          </button>
-        </div>
-        <ul class="side-nav__sub"{% if not _side_group_active %} hidden{% endif %}>
-          {% if auto_children == "wiki" %}
-          {{ <wiki_projects lang={cur_lang} current_url={current_url | default(value="")} variant="side"/> }}
-          {% else %}
-          {% for child in configured_children %}
-            {% set child_url = child.url | default(value="") %}
-            {% set child_external_raw = <nav_external url={child_url}/> %}
-            {% set child_href = <nav_href url={child_url} cur_lang={cur_lang} default_lang={config.default_language}/> %}
-            {% set child_path = <nav_path url={child_url} cur_lang={cur_lang} default_lang={config.default_language}/> %}
-            {% set child_label = <nav_label name={child.name | default(value="")} key={child.name_key | default(value="")} cur_lang={cur_lang}/> %}
-            {% set child_active = current_path is defined and current_path == child_path %}
-            {% if child_external_raw != "1" and child_url != "" and child_url != "/" and current_path is defined and current_path is starting_with(pat=child_path) %}
-              {% set child_active = true %}
-            {% endif %}
-            <li>
-              <a class="side-nav__link side-nav__link--sub{% if child_active %} is-active{% endif %}" href="{{ child_href | safe }}"{% if child_active %} aria-current="page"{% endif %}{% if child_external_raw == "1" %} target="_blank" rel="noopener"{% endif %}>
-                {% if child.icon is defined and child.icon != "" %}<span class="side-nav__icon" aria-hidden="true">{{ child.icon }}</span>{% endif %}
-                <span class="side-nav__label">{{ child_label }}</span>
-              </a>
-            </li>
-          {% endfor %}
-          {% endif %}
-        </ul>
-      </div>
-    {% else %}
-      <a class="side-nav__link{% if item_active %} is-active{% endif %}" href="{{ item_href | safe }}"{% if item_active %} aria-current="page"{% endif %}{% if item_external %} target="_blank" rel="noopener"{% endif %}>
-        {% if item.icon is defined and item.icon != "" %}<span class="side-nav__icon" aria-hidden="true">{{ item.icon }}</span>{% endif %}
-        <span class="side-nav__label">{{ item_label }}</span>
-      </a>
-    {% endif %}
-    </li>
-  {% endfor %}
+    {{ <nav_tree items={nav_items} cur_lang={cur_lang} default_lang={config.default_language} current_path={current_path | default(value="")} variant="side"/> }}
   </ul>
 </nav>
 {% endif %}

@@ -1,0 +1,22 @@
+{# ############################################################################
+   # Shared: numbered pagination + infinite-scroll sentinel.
+   # Context: paginator.
+   ############################################################################ #}
+{% if paginator and paginator.number_pagers > 1 %}
+<div class="pagination" id="pagination" data-next="{{ paginator.next | default(value="") }}">
+  {% if paginator.previous %}<a href="{{ paginator.previous }}">{{ trans(key="prev_page", lang=cur_lang) }}</a>{% endif %}
+  {% for i in range(start=1, end=paginator.number_pagers+1) %}
+    {% if i == paginator.current_index %}
+      <span class="is-active">{{ i }}</span>
+    {% else %}
+      <a href="{{ paginator.base_url }}{% if i != 1 %}page/{{ i }}/{% endif %}">{{ i }}</a>
+    {% endif %}
+  {% endfor %}
+  {% if paginator.next %}<a href="{{ paginator.next }}">{{ trans(key="next_page", lang=cur_lang) }}</a>{% endif %}
+</div>
+<div class="infinite-loader" id="infiniteLoader">
+  <div class="infinite-loader__spinner" aria-hidden="true"></div>
+  <span class="sr-only">{{ trans(key="loading", lang=cur_lang) }}</span>
+</div>
+<div class="sentinel" id="sentinel" aria-hidden="true"></div>
+{% endif %}

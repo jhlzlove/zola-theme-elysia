@@ -1,0 +1,11 @@
+{# ############################################################################
+   # Shared: desktop table of contents (hidden on narrow screens, where the
+   # floating panel from base.html takes over).
+   # Context: toc, toc_locked, toc_on, cur_lang.
+   ############################################################################ #}
+<aside class="toc-aside" id="tocAside" aria-label="{{ trans(key="toc_title", lang=cur_lang) }}">
+  <nav class="toc" id="toc">
+    <div class="toc__title">{{ <icon name="toc" width="14" height="14"/> }} {{ trans(key="toc_title", lang=cur_lang) }}</div>
+    {% include "partials/toc-list.html" %}
+  </nav>
+</aside>

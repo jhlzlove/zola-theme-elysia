@@ -7,7 +7,7 @@
 <div class="{{ socials_class | default(value='socials') }}" aria-label="{{ trans(key="social_links", lang=cur_lang) }}">
   {% for s in config.extra.socials %}
     {% set s_href = <nav_href url={s.url | default(value="")} cur_lang={cur_lang} default_lang={config.default_language}/> %}
-    <a class="socials__link" href="{{ s_href | safe }}" target="_blank" rel="noopener" aria-label="{{ s.name }}" title="{{ s.name }}">
+    <a class="socials__link" href="{{ <safe_url value={s_href}/> }}" target="_blank" rel="noopener" aria-label="{{ s.name }}" title="{{ s.name }}">
       {% if s.icon == "github" %}
         {{ <icon name="github"/> }}
       {% elif s.icon == "rss" %}

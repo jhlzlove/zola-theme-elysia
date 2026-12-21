@@ -1,79 +1,48 @@
 {# ############################################################################
-   # Blog: 列表页（post-card 列表 + 分页；blog 子目录如 skill 复用此文件）
-   # 过滤：按路径排除 wiki / resume
+   # Blog / generic section listing. Sub-section cards first, then post rows.
+   # A section always lists its own pages; the `main_sections` filter is only
+   # applied by aggregating pages (home, archive, taxonomies, prev/next).
    ############################################################################ #}
 {% extends "base.html" %}
 
 {% block content %}
-<div class="page-header">
-  <h1>{{ section.title }}</h1>
-  {% if section.description %}<p>{{ section.description }}</p>{% endif %}
-  {% if section.content %}<div class="article__content" style="margin-top:10px;padding-top:0">{{ section.content | safe }}</div>{% endif %}
-</div>
+{% set page_header_title = section.title %}
+{% set page_header_description = section.description | default(value="") %}
+{% set page_header_content = section.content | default(value="") %}
+{% include "partials/page-header.html" %}
 
-{# # Blog: 子目录卡片（transparent 中转目录已上浮，此处仅展示具名子目录） #}
 {% set pages = section.pages %}
 {% if paginator %}{% set pages = paginator.pages %}{% endif %}
 
 {% if section.subsections %}
-  <div class="post-list" style="margin-bottom:14px">
+<div class="post-list post-list--sections">
   {% for sub in section.subsections %}
-    {% set s = get_section(path=sub) %}
+    {% set s = get_section(path=sub, lang=cur_lang) %}
     <article class="post-card">
-      <h2 class="post-card__title"><a href="{{ s.permalink | safe }}">{{ s.title }}</a></h2>
-      {% if s.description %}<div class="post-card__summary">{{ s.description }}</div>{% elif s.content %}<div class="post-card__summary">{{ s.content | striptags | truncate(length=120) | safe }}</div>{% endif %}
+      <h2 class="post-card__title"><a href="{{ s.permalink }}">{{ s.title }}</a></h2>
+      {% if s.description %}
+      <div class="post-card__summary">{{ s.description }}</div>
+      {% elif s.content %}
+      <div class="post-card__summary">{{ s.content | striptags | truncate(length=120) }}</div>
+      {% endif %}
       <div class="post-card__meta">
-        <div class="post-card__tags">
-
-        </div>
+        <div class="post-card__tags"></div>
         <span class="post-card__time">{{ s.pages | length }}{{ trans(key="posts_count_suffix", lang=cur_lang) }}</span>
       </div>
     </article>
   {% endfor %}
-  </div>
+</div>
 {% endif %}
 
 <div class="post-list" id="postList">
-{% for page in pages %}
-  <article class="post-card">
-    {% if page.extra.sticky or page.extra.encrypted %}
-    <div class="post-card__top">
-      {% if page.extra.sticky %}<span class="post-card__pin">{{ trans(key="article_pinned", lang=cur_lang) }}</span>{% endif %}
-      {% if page.extra.encrypted %}<span class="post-card__lock">🔒 {{ trans(key="article_encrypted", lang=cur_lang) }}</span>{% endif %}
+  {% for page in pages %}
+    {% include "partials/post-card.html" %}
+  {% else %}
+    <div class="notice" style="text-align:center;padding:28px">
+      <p class="muted">{{ trans(key="list_empty", lang=cur_lang) }}</p>
     </div>
-    {% endif %}
-    <h2 class="post-card__title"><a href="{{ page.permalink | safe }}">{{ page.title }}</a></h2>
-    {% set sum = page.summary | default(value="", boolean=true) %}
-    {% if sum == "" %}{% set sum = page.description | default(value="", boolean=true) %}{% endif %}
-    {# 加密文章不渲染摘要防泄漏 #}
-    {% if not page.extra.encrypted | default(value=false) %}
-    {% if sum != "" %}
-      <div class="post-card__summary">{{ sum | striptags | truncate(length=150) | safe }}</div>
-    {% endif %}
-    {% endif %}
-    <div class="post-card__meta">
-      <div class="post-card__tags">
-        {% if page.taxonomies.tags %}{% for tag in page.taxonomies.tags %}<span class="tag">{{ tag }}</span>{% endfor %}{% endif %}
-        {% if page.taxonomies.categories %}{% for cat in page.taxonomies.categories %}<span class="tag tag--category">{{ cat }}</span>{% endfor %}{% endif %}
-      </div>
-      <time class="post-card__time" datetime="{{ page.date | date(format="%Y-%m-%d") }}">
-        {{ page.date | date(format=trans(key="date_format", lang=cur_lang)) }}
-        {% if config.extra.features.show_reading_time and page.reading_time %}· {{ page.reading_time }}{{ trans(key="reading_time_minutes", lang=cur_lang) }}{% endif %}
-      </time>
-    </div>
-  </article>
-{% endfor %}
+  {% endfor %}
 </div>
 
-{% if paginator and paginator.number_pagers > 1 %}
-  <div class="pagination" id="pagination" data-next="{{ paginator.next | default(value="") | safe }}">
-    {% if paginator.previous %}<a href="{{ paginator.previous | safe }}">{{ trans(key="prev_page", lang=cur_lang) }}</a>{% endif %}
-    {% for i in range(start=1, end=paginator.number_pagers+1) %}
-      {% if i == paginator.current_index %}<span class="is-active">{{ i }}</span>{% else %}<a href="{{ paginator.base_url | safe }}{% if i != 1 %}page/{{ i }}/{% endif %}">{{ i }}</a>{% endif %}
-    {% endfor %}
-    {% if paginator.next %}<a href="{{ paginator.next | safe }}">{{ trans(key="next_page", lang=cur_lang) }}</a>{% endif %}
-  </div>
-  <div class="infinite-loader" id="infiniteLoader"><div class="infinite-loader__spinner"></div></div>
-  <div class="sentinel" id="sentinel"></div>
-{% endif %}
+{% include "partials/pagination.html" %}
 {% endblock content %}

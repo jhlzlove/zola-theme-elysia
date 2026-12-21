@@ -16,11 +16,11 @@
   {% if _provider == "artalk" and config.extra.comments and config.extra.comments.artalk and config.extra.comments.artalk.server is defined and config.extra.comments.artalk.server != "" %}
 <link rel="stylesheet" href="https://unpkg.com/artalk@2/dist/Artalk.css">
 <script src="https://unpkg.com/artalk@2/dist/Artalk.js" defer></script>
-<script src="{{ get_url(path="js/comment.js") | safe }}?v=20261012" defer></script>
+<script src="{{ get_url(path="js/comment.js") }}?v={{ asset_v }}" defer></script>
   {% elif _provider == "waline" and config.extra.comments and config.extra.comments.waline and config.extra.comments.waline.serverURL is defined and config.extra.comments.waline.serverURL != "" %}
 <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css">
-<script src="{{ get_url(path="js/comment.js") | safe }}?v=20261012" defer></script>
+<script src="{{ get_url(path="js/comment.js") }}?v={{ asset_v }}" defer></script>
   {% elif _provider == "giscus" %}
-<script src="{{ get_url(path="js/comment.js") | safe }}?v=20261012" defer></script>
+<script src="{{ get_url(path="js/comment.js") }}?v={{ asset_v }}" defer></script>
   {% endif %}
 {% endif %}

@@ -11,32 +11,30 @@ Site configuration lives in the root `zola.toml`. The sections below cover the t
 
 ```toml
 base_url = "https://example.com"
+author = "Elysia"
 title = "My Blog"
 description = "Posts and notes"
 default_language = "en"
-compile_sass = false
-build_search_index = false
 generate_feeds = true
 feed_filenames = ["atom.xml"]
-minify_html = false
 theme = "elysia"  # only when installed as themes/elysia
 ```
 
 - `base_url` must be the production URL; it affects links, feeds, sitemap, and canonical URLs.
-- `compile_sass` / `build_search_index` stay `false` for this theme.
+- `author` is the fallback for the license notice and the resume footer.
 - `generate_feeds` / `feed_filenames` control feed output.
 
 ## Taxonomies
 
 ```toml
 taxonomies = [
-  {name = "categories", feed = true, paginate_by = 12, paginate_path = "page"},
-  {name = "tags", feed = true, paginate_by = 12, paginate_path = "page"},
+  {name = "categories", feed = true},
+  {name = "tags", feed = true},
 ]
 ```
 
 - `categories` / `tags` must be written under `[taxonomies]` in posts, otherwise counts remain zero.
-- `paginate_by` controls per-page size; `feed` controls feed generation.
+- `feed` controls feed generation. Category and tag pages filter by `main_sections` and render all matching pages at once; the theme templates do not paginate them.
 
 ## Slugify
 
@@ -72,9 +70,17 @@ style = "class"
 
 ```toml
 [extra]
+main_sections = ["blog"]   # top-level directories counted as the main stream
 avatar = "/avatar.jpg"
 avatar_alt = "Site avatar"
 site_motto = "Notes, sharing, and reading"
+
+[extra.language_names]
+zh = "中文"
+en = "English"
+
+[extra.assets]
+version = "20261210"
 
 [extra.footer]
 text = "© 2026 My Blog"
@@ -83,7 +89,11 @@ police = ""
 moe = ""
 ```
 
-- `layout`: default navigation layout. `side` renders the left sidebar inside a 1440px reading container (the sidebar belongs to the content container rather than the viewport); `top` renders the sticky top bar with a 1200px container. Visitors can switch temporarily from the Settings panel; the choice is stored locally.
+- `main_sections`: top-level content directories counted as the main stream, default `["blog"]`. The home, archive, categories, tags, heatmap and previous/next queries only include pages under these directories; `wiki`, `resume` and other utility pages are still built, just kept out of the blog stream. A new main-stream directory needs `transparent = true` in its `_index.md` so its pages reach the parent listing. Use Zola's native `hidden = true` when a page must leave lists, the sitemap and feeds entirely (it remains reachable by direct URL).
+- `avatar` / `avatar_alt`: site avatar path (under `static/`) and its alt text.
+- `site_motto`: tagline next to the brand.
+- `language_names`: display names for the language switcher, keyed by Zola language code; a missing entry falls back to the code itself.
+- `assets.version`: cache-busting version appended as `?v=` to theme CSS / JS; bump it after editing static assets.
 - `footer.text` supports Markdown and raw HTML; empty text hides the footer line.
 - `footer.icp` / `footer.police` / `footer.moe` are ICP, public security, and Moe ICP numbers. Empty values are not rendered. For Moe ICP, just fill in the number (e.g. `2026xxxx`); the theme renders "萌 ICP 备案 X 号" with a lookup link automatically.
 
@@ -103,7 +113,6 @@ icon = "✍️"
 name_key = "menu_wiki"
 url = "/wiki/"
 icon = "📚"
-children_from = "wiki"   # children generated from content/wiki
 
 # Group only: no url, just children
 [[extra.nav]]
@@ -130,11 +139,8 @@ menu_resume = "简历"
 - `name` only: rendered as-is; `name_key` only: rendered via `trans(key=item.name_key, lang=cur_lang)` and must exist in `[translations]` and every `[languages.<code>.translations]`; when both are set, `name` wins.
 - `url` stays language-agnostic (e.g., `/wiki/`); the template prefixes it by `cur_lang`. `http(s)`, `mailto:`, `tel:` and `#` links pass through untouched.
 - `children` supports one nested level, with the same `name` / `name_key` / `url` / `icon` fields. A parent is highlighted and expanded automatically when a child matches the current page.
-- `children_from = "wiki"`: the group's children are **generated from the top-level projects under `content/wiki/`**, so adding a wiki project needs no menu or translation edit. Rules:
-  - order follows each project's `_index.md` `weight` (unweighted projects sink below);
-  - only projects that have an `_index.<lang>.md` are listed, so the English menu naturally shows translated projects only;
-  - a project can opt out with `[extra] nav = false` in its `_index.md`; `nav_title` overrides the label and `nav_icon` adds an icon;
-  - when both `children` and `children_from` are set, `children_from` wins.
+- Wiki projects are listed as cards on the `/wiki/` home page; nav children are no longer generated automatically. If you want a dropdown, list the project links manually under `children`.
+- The project article tree on the left of Wiki document pages is generated from the content directory and is independent of `[[extra.nav]]`; it appears only on `wiki/doc.html` / `wiki/page.html` pages.
 - Layout, palette, font and language live in the Settings panel (sliders icon). The language switcher renders only when `[extra.features].i18n = true` (default) **and** `config.languages` is configured. Single-language users can set `i18n = false`, use `name` everywhere, and drop `[languages.zh]` plus `*.zh.md`.
 
 ## Social links
@@ -216,7 +222,7 @@ lightbox_enable = true
 ```
 
 - `year_progress`: sidebar year progress bar.
-- `toc`: right-side table of contents starting from `##`.
+- `toc`: master switch for the right-side table of contents (`##` and deeper). Article pages show it by default and can opt out with `extra.toc = false`; Wiki document sections (`wiki/doc.html`) show it by default; other sections must opt in with `[extra] toc = true` in their `_index.md`.
 - `code_line_numbers`: code line numbers.
 - `i18n`: language switcher master switch, default `true`; `false` hides the sidebar switcher (menu `name` / `name_key` dual mode is unaffected).
 - `expiry_enable` / `expiry_days`: article expiry banner switch and threshold (per-page `extra.expiry_enable` overrides; copy below).
@@ -370,7 +376,6 @@ menu_resume = "Resume"
 menu_friends = "Friends"
 menu_links = "Tools"
 toc_title = "On this page"
-toc_on_this_page = "On this page"
 article_expiry = "This article was last updated on {date} ({diff} days ago, over the {days}-day threshold). The content may be outdated, please verify the information."
 
 [languages.zh]
@@ -390,7 +395,6 @@ menu_resume = "简历"
 menu_friends = "友链"
 menu_links = "工具集"
 toc_title = "目录"
-toc_on_this_page = "本页目录"
 article_expiry = "本文最后更新于 {date}，距今已有 {diff} 天（超过 {days} 天未更新），内容可能已过时，请注意甄别。"
 ```
 

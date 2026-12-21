@@ -1,42 +1,26 @@
+{# ############################################################################
+   # Single taxonomy term — main-section pages only.
+   ############################################################################ #}
 {% extends "base.html" %}
+
 {% block content %}
-{# # Blog: 仅博客，排除 wiki/resume（非默认语言先对齐 /<lang>/ 前缀） #}
-{% set _lang = lang | default(value=config.default_language) %}
-{% set _wiki_pat = "/wiki/" %}{% set _resume_pat = "/resume" %}
-{% if _lang != config.default_language %}{% set _wiki_pat = "/" ~ _lang ~ "/wiki/" %}{% set _resume_pat = "/" ~ _lang ~ "/resume" %}{% endif %}
 {% set_global blog_term = [] %}
 {% for p in term.pages %}
-  {% if p.path is not starting_with(pat=_wiki_pat) and p.path is not starting_with(pat=_resume_pat) %}
-    {% set_global blog_term = [...blog_term, p] %}
-  {% endif %}
+  {% set psec = <page_section path={p.relative_path}/> %}
+  {% if psec in main_sections %}{% set_global blog_term = [...blog_term, p] %}{% endif %}
 {% endfor %}
-<div class="page-header">
-  <p style="font-size:0.8125rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">{{ taxonomy.name }}</p>
-  <h1>{% if taxonomy.name == "categories" %}<span style="text-transform:uppercase">{{ term.name }}</span>{% else %}<span style="text-transform:lowercase">{{ term.name }}</span>{% endif %}</h1>
-  <p>{{ blog_term | length }}{{ trans(key="taxonomy_filtered_suffix", lang=cur_lang) }}</p>
-</div>
+
+{% set tax_label = taxonomy.name | capitalize %}
+{% if taxonomy.name == "categories" %}{% set tax_label = trans(key="taxonomy_categories", lang=cur_lang) %}
+{% elif taxonomy.name == "tags" %}{% set tax_label = trans(key="taxonomy_tags", lang=cur_lang) %}{% endif %}
+{% set page_header_kicker = tax_label %}
+{% set page_header_title = term.name %}
+{% set page_header_description = blog_term | length ~ trans(key="taxonomy_filtered_suffix", lang=cur_lang) %}
+{% include "partials/page-header.html" %}
 
 <div class="post-list" id="postList">
 {% for page in blog_term %}
-  <article class="post-card">
-    <div class="post-card__top">
-      {% if page.extra.sticky %}<span class="post-card__pin">{{ trans(key="article_pinned", lang=cur_lang) }}</span>{% endif %}
-      <span>{{ page.date | date(format="%Y-%m-%d") }}</span>
-    </div>
-    <h2 class="post-card__title"><a href="{{ page.permalink | safe }}">{{ page.title }}</a></h2>
-    {# 加密文章不渲染摘要防泄漏 #}
-    {% if not page.extra.encrypted | default(value=false) %}
-    {% if page.summary %}<div class="post-card__summary">{{ page.summary | striptags | safe }}</div>{% endif %}
-    {% endif %}
-    <div class="post-card__meta">
-      <div class="post-card__tags">
-        {% if page.taxonomies.tags %}{% for t in page.taxonomies.tags %}<span class="tag">{{ t }}</span>{% endfor %}{% endif %}
-        {% if page.taxonomies.categories %}{% for c in page.taxonomies.categories %}<span class="tag tag--category">{{ c }}</span>{% endfor %}{% endif %}
-      </div>
-      <time class="post-card__time">{{ page.date | date(format="%Y-%m-%d") }}</time>
-    </div>
-  </article>
+  {% include "partials/post-card.html" %}
 {% endfor %}
 </div>
-
 {% endblock content %}

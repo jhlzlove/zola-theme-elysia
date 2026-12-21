@@ -59,7 +59,7 @@ content/
 │   └── guide/
 │       ├── _index.md         # 一个 Wiki 目录
 │       └── 01-intro.md       # 目录中的文章
-├── resume.md                 # 独立简历页
+├── resume.md                 # 简历页
 ├── archive/_index.md         # 归档页
 ├── categories/_index.md      # 分类页
 ├── tags/_index.md            # 标签页
@@ -79,12 +79,12 @@ content 目录中有子目录嵌套时，子目录想要在父级列表中显示
 
 ## 博客与 Wiki 的区别
 
-博客文章通常放在 `content/blog/` 下，由首页和归档聚合。Wiki 更适合教程、手册和持续维护的文档，放在 `content/wiki/` 的子目录中即可获得目录导航。
+博客文章通常放在 `content/blog/` 下，由首页和归档聚合。Wiki 更适合教程、手册和持续维护的文档，放在 `content/wiki/` 的子目录中，并通过 `_index.md` 的 `template` / `page_template` 选择 Wiki 布局即可。
 
 文章所属类型主要由文件位置和模板决定：
 
 - 普通文章使用 `page.html`。
-- Wiki 文章也使用 `page.html`，但通过所在目录显示 Wiki 导航。
+- Wiki 文章使用 `wiki/page.html`（由 `page_template` 指定），侧栏保留站点导航，并在下方按当前项目生成文章树；Wiki 根目录和项目首页分别使用 `wiki/grid.html`、`wiki/doc.html`。
 - 简历使用 `template = "resume.html"`，不参与博客的上一篇/下一篇列表。
 
 ## 本主题不支持封面图
@@ -171,13 +171,12 @@ weight = 1
 
 ## 简历页
 
-简历是独立页面，不会继承博客侧栏和右侧文章目录。创建 `content/resume.md` 时使用：
+简历页通过 `template = "resume.html"` 复用全站侧栏/顶栏外壳，但不参与博客列表和上一篇/下一篇。创建 `content/resume.md` 时使用：
 
 ```toml
 title = "简历"
 template = "resume.html"
 [extra]
-style = "resume"
 name = "你的名字"
 role = "软件工程师"
 ```
@@ -188,7 +187,7 @@ zola 的文章摘要支持不错，可以使用 front matter 中的 `description
 
 ## 主题限制
 
-wiki 相关文章自成一派，其中文章的 categories、tags 不会出现在导航菜单中的分类、标签页面。简历页面也是单独的，不在博客列表里面。
+wiki 相关文章自成一派，其中文章的 categories、tags 不会出现在导航菜单中的分类、标签页面（由 `[extra].main_sections` 决定，默认只收 `blog`）。简历页面同样不在博客列表里面，但与其他页面共享同一套侧栏/顶栏外壳。
 
 ## 主题灵感
 

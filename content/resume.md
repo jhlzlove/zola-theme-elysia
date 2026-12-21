@@ -6,13 +6,20 @@ date = 2026-01-01
 draft = false
 
 [extra]
-style = "resume"
 name = "林岚"
 role = "全栈开发工程师"
 summary = "5 年全栈开发经验，专注 Web 架构与数据可视化，热爱开源与技术分享。虚构简历，仅作主题展示。"
 email = "lin.lan@example.com"
 phone = "138-0000-1234"
 location = "上海 · 中国"
+experience_title = "工作经历"
+education_title = "教育背景"
+projects_title = "项目经历"
+skills_title = "技能"
+certifications_title = "认证"
+languages_title = "语言"
+awards_title = "荣誉"
+footer_text = "保留所有权利"
 
 [[extra.experience]]
 title = "高级前端工程师"

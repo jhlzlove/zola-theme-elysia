@@ -4,7 +4,7 @@
    # 目录（按命名空间分区）：
    #   # Shared — 通用基座/布局/组件（改动影响全站）
    #   # Blog   — 博客列表/文章/归档/分页（templates/blog/*）
-   #   # Wiki   — 左侧目录/移动目录/项目卡片（templates/wiki/*）
+   #   # Wiki   — 项目文章树/项目卡片（templates/wiki/*）
  */
 
 /* ─────────────────────────────────────────
@@ -54,7 +54,7 @@ a:focus-visible, button:focus-visible{outline:2px solid var(--accent);outline-of
   --bg-muted:#f4f4f5;
   --fg:#18181b;
   --fg-soft:#27272a;
-  --muted:#71717a;
+  --muted:#6e6e76;
   --muted-2:#a1a1aa;
   --border:#e4e4e7;
   --border-strong:#d4d4d8;
@@ -104,7 +104,7 @@ html[data-theme="light"]{
   --bg-muted:#f4f4f5;
   --fg:#18181b;
   --fg-soft:#27272a;
-  --muted:#71717a;
+  --muted:#6e6e76;
   --muted-2:#a1a1aa;
   --border:#e4e4e7;
   --border-strong:#d4d4d8;
@@ -126,8 +126,6 @@ html[data-palette="lime"]{
   --accent-fg:#ffffff;
   --accent-soft:#eaf2d6;
   --accent-ring:rgba(90,127,42,.18);
-}
-html[data-palette="lime"][data-theme="dark"], html[data-palette="lime"]:not([data-theme="light"]) {
 }
 html[data-palette="lime"][data-theme="dark"]{
   --accent:#8ab64a;
@@ -177,11 +175,6 @@ html[data-palette="custom"][data-theme="dark"]{
    (shared .brand / .site-brand). */
 
 /* Menu — compact buttons that wrap across columns */
-.nav-buttons{
-  display:grid;
-  grid-template-columns:repeat(2, minmax(0, 1fr));
-  gap:6px;
-}
 .nav-btn{
   display:flex;
   align-items:center;
@@ -228,24 +221,9 @@ html[data-palette="custom"][data-theme="dark"]{
   opacity:1;
   transform:translateY(-50%) scaleY(1);
 }
-.nav-btn__icon{
-  font-size:1rem; line-height:1;
-  width:20px; height:20px;
-  display:grid; place-items:center;
-  flex:0 0 20px;
-  opacity:.9;
-}
-.nav-btn.is-active .nav-btn__icon{opacity:1}
 @media (max-width:767px){
-  .nav-buttons{
-    grid-template-columns:repeat(2, minmax(0,1fr));
-    gap:6px;
-  }
   .nav-btn{padding:10px 12px; font-size:0.8438rem}
   .nav-btn::before{display:none}
-}
-@media (max-width:420px){
-  .nav-buttons{grid-template-columns:1fr}
 }
 
 /* Year progress — thin line with tooltip */
@@ -373,10 +351,9 @@ html[data-palette="custom"][data-theme="dark"]{
 .search__powered{font-size:0.6875rem;color:var(--muted-2);text-align:right;margin-top:6px;padding-right:2px}
 .search__powered a{color:var(--muted-2);text-decoration:underline;text-underline-offset:2px}
 .search__powered a:hover{color:var(--accent)}
-.search-page__header{margin-bottom:18px}
 .search-page__input{width:100%;padding:12px 16px 12px 40px;border:1px solid var(--border);border-radius:999px;background:var(--bg-soft);font-size:0.9375rem;color:var(--fg);outline:none;transition:border-color .18s, box-shadow .18s}
 .search-page__input:focus{border-color:var(--border-strong);box-shadow:none;outline:none}
-.search-page__input:focus-visible{outline:none;box-shadow:none}
+.search-page__input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--border-strong)}
 .search-page__wrap{position:relative}
 .search-page__icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted-2)}
 .search-page__stats{font-size:0.8125rem;color:var(--muted);margin:12px 2px}
@@ -418,11 +395,6 @@ html[data-palette="custom"][data-theme="dark"]{
   justify-content:space-between;
   gap:12px;
   flex-wrap:wrap;
-}
-.theme-controls{
-  display:flex;
-  align-items:center;
-  gap:8px;
 }
 .icon-btn{
   width:32px;height:32px;
@@ -686,9 +658,6 @@ html[data-theme="dark"] .tag:nth-child(5n+5){background:#082f49;color:#7dd3fc;bo
   display:flex;justify-content:center;
   padding:14px;
 }
-.infinite-loader__btn{
-  display:none;
-}
 .infinite-loader__spinner{
   width:22px;height:22px;
   border:2px solid var(--border);
@@ -778,6 +747,11 @@ html[data-theme="dark"] .tag:nth-child(5n+5){background:#082f49;color:#7dd3fc;bo
 .article__content section.footnotes a::after,
 .article__content a[href*="#fn-"]::after,
 .article__content a[href*="#fr-"]::after{content:none;display:none}
+/* 脚注回链/引用在暗色下也保持可见下划线，避免只靠颜色区分链接 */
+.article__content sup.footnote-reference a,
+.article__content section.footnotes a,
+.article__content a[href*="#fn-"],
+.article__content a[href*="#fr-"]{text-decoration-color:currentColor}
 .article__content a.bookmark-card,
 .article__content .bookmark-card,
 .article__content a.link-card__link,
@@ -973,17 +947,21 @@ html[data-theme="dark"] .article-expiry__icon{color:var(--muted-2)}
   font-size:var(--font-size-code, 13px);
   font-family:var(--font-code);
 }
+.code-wrap__body:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:-2px;
+}
 /* 覆盖 giallo.css 可能的背景/颜色干扰 — 保留 CodeWrap 的 8px 垂直内边距以与行号对齐 */
-pre.giallo.z-code{
+pre.giallo{
   background:transparent !important;
   background-color:transparent !important;
   margin:0 !important;
   border:none !important;
 }
-pre.giallo.z-code:not(.code-wrap__pre){
+pre.giallo:not(.code-wrap__pre){
   padding:0 !important;
 }
-pre.code-wrap__pre.giallo.z-code,
+pre.code-wrap__pre.giallo,
 pre.code-wrap__pre.has-giallo{
   padding:8px 0 !important;
 }
@@ -995,7 +973,7 @@ pre.code-wrap__pre.has-giallo{
   text-align:right;
   user-select:none;
   -webkit-user-select:none;
-  color:var(--muted-2);
+  color:var(--muted);
   /* 实底色 + 右分隔线：横滑时遮住下方滚过的内容，行号始终清晰 */
   background:var(--code-bg);
   border-right:1px solid var(--border);
@@ -1214,7 +1192,7 @@ html[data-theme="dark"] .code-wrap__gutter .gutter-line.hl{
   font-size:.92em;font-weight:600;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
 }
 .article__content ol.footnotes-list p{margin:6px 0}
-.article__content ol.footnotes-list a[href*="#fr-"]{text-decoration:none;white-space:nowrap}
+.article__content ol.footnotes-list a[href*="#fr-"]{text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 .article__content ol.footnotes-list a[href*="#fr-"]:hover{text-decoration:underline;text-underline-offset:3px}
 .article__content [id^="fn-"], .article__content [id^="fr-"]{scroll-margin-top:76px}
 
@@ -1353,46 +1331,6 @@ html[data-theme="dark"] blockquote.markdown-alert-caution{border-color:rgba(218,
 }
 .toc__list--h3 a{padding-left:20px;font-size:0.7813rem}
 .toc__list--h4 a{padding-left:32px;font-size:0.75rem;color:var(--muted-2)}
-
-/* # Shared · 折叠条 summary 行样式（wiki 移动端目录 details 复用） */
-.toc-mobile__summary{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  padding:10px 14px;
-  font-size:0.8125rem;
-  font-weight:600;
-  color:var(--fg-soft);
-  cursor:pointer;
-  list-style:none;
-  user-select:none;
-  min-width:0;
-}
-.toc-mobile__summary::-webkit-details-marker{display:none}
-.toc-mobile__label{
-  display:inline-flex; align-items:center; gap:6px;
-  letter-spacing:.02em;
-  min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-.toc-mobile__label::before{
-  content:"≡";
-  font-size:0.75rem;
-  color:var(--muted);
-  letter-spacing:.08em;
-}
-.toc-mobile__count{
-  font-size:0.75rem;
-  color:var(--muted-2);
-  background:var(--bg-muted);
-  border:1px solid var(--border);
-  padding:1px 7px;
-  border-radius:999px;
-  font-variant-numeric:tabular-nums;
-}
 
 /* ─────────────────────────────────────────
    8. Shortcode / Component styles
@@ -1703,8 +1641,7 @@ html[data-theme="dark"] .letter{
   min-width:84px;
   text-align:right;
 }
-.audio-player__vol,
-.audio-player__list{
+.audio-player__vol{
   width:32px;height:32px;
   flex:0 0 32px;
   display:grid;place-items:center;
@@ -1715,23 +1652,18 @@ html[data-theme="dark"] .letter{
   cursor:pointer;
   transition:all .15s;
 }
-.audio-player__vol:hover,
-.audio-player__list:hover{
+.audio-player__vol:hover{
   color:var(--accent);
   border-color:var(--accent);
   background:var(--accent-soft);
 }
-.audio-player__vol svg,
-.audio-player__list svg{width:16px;height:16px;display:block}
+.audio-player__vol svg{width:16px;height:16px;display:block}
 @media (max-width:480px){
   .audio-player{padding:10px 12px;gap:10px}
   .audio-player__play{width:32px;height:32px;flex:0 0 32px}
   .audio-player__name{font-size:0.8125rem}
   .audio-player__time{font-size:0.6563rem;min-width:76px}
-  .audio-player__vol,.audio-player__list{width:28px;height:28px;flex:0 0 28px}
-}
-@media (max-width:360px){
-  .audio-player__list{display:none}
+  .audio-player__vol{width:28px;height:28px;flex:0 0 28px}
 }
 
 /* Image */
@@ -2121,7 +2053,6 @@ html[data-theme="dark"] .col-card--orange{background:#2a1a10;border-color:#7a4a2
   max-width:var(--content-max);
 }
 .archive-year::after{content:"";flex:1;height:1px;background:var(--border)}
-.archive-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .archive-item{
   display:flex;gap:12px;align-items:baseline;
   padding:12px 0;
@@ -2177,9 +2108,6 @@ html[data-theme="dark"] .heatmap__cell[data-level="1"]{background:#0e4429}
 html[data-theme="dark"] .heatmap__cell[data-level="2"]{background:#006d32}
 html[data-theme="dark"] .heatmap__cell[data-level="3"]{background:#26a641}
 html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
-.heatmap__label{
-  font-size:0.6875rem;color:var(--muted);white-space:nowrap;
-}
 .heatmap__months{
   display:grid;
   grid-auto-flow:column;
@@ -2273,7 +2201,6 @@ html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
 }
 .content-area__primary .comment-wrap{width:100%; max-width:100%; box-sizing:border-box; overflow:hidden}
 .comment-title{font-size:0.9375rem; font-weight:750; color:var(--fg); margin:0 0 12px; padding-bottom:10px; border-bottom:1px solid var(--border); letter-spacing:-.02em; line-height:1.4}
-.comment-title__count{font-size:0.75rem; font-weight:500; color:var(--muted); margin-left:8px}
 .giscus-wrap .giscus, .giscus-wrap iframe.giscus-frame{width:100% !important; max-width:100% !important; box-sizing:border-box; border:none; display:block}
 .giscus-wrap{min-width:0; overflow:hidden}
 .artalk-wrap, .waline-wrap{min-width:0; overflow:hidden}
@@ -2427,7 +2354,7 @@ html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
 .to-top svg{width:18px;height:18px}
 
 /* ─────────────────────────────────────────
-   # Shared · Floating article TOC — 仅文章大纲入口，wiki 左侧目录不受影响
+   # Shared · Floating article TOC — 仅文章大纲入口
 ───────────────────────────────────────── */
 .toc-float-btn{
   position:fixed;
@@ -2560,7 +2487,6 @@ html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
   .article__content h2{font-size:1.1875rem}
   .article__content h3{font-size:1rem}
   .article__content blockquote{padding:10px 12px}
-  .nav-buttons{gap:8px}
   .nav-btn{font-size:0.75rem; padding:6px 2px}
   .socials__link{width:28px; height:28px}
   .socials__link svg{width:16px; height:16px}
@@ -2577,7 +2503,6 @@ html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
 /* Small phone */
 @media (max-width: 360px){
   .friends-grid{grid-template-columns:1fr}
-  .nav-buttons{grid-template-columns:repeat(2, minmax(0,1fr))}
   .nav-btn{font-size:0.7188rem}
   .post-card__title{font-size:0.9375rem}
   .article__title{font-size:1.25rem}
@@ -2631,346 +2556,106 @@ html[data-theme="dark"] .heatmap__cell[data-level="4"]{background:#39d353}
 *:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* ─────────────────────────────────────────
-   # Wiki · 17. Wiki 左侧目录（templates/wiki/sidebar.html，纯目录无品牌/搜索/底部）
-   # 布局：左栏 = 目录，右栏 = 本页大纲；返回入口见正文标题上方的 .wiki-crumbs
-   注：旧编号 9 与 Archive 章节重复，现重排为 17/18
+   # Wiki · 17. 项目文章树（wiki/page.html、wiki/doc.html 侧栏）
+   由 partials/section-tree.html 按内容目录结构生成，不写死 wiki 路径。
 ───────────────────────────────────────── */
-/* # Wiki · 面包屑（正文标题上方，替代原侧栏「← 返回 Wiki」）── */
-.wiki-crumbs{
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:6px;
-  margin:0 0 12px;
-  font-size:0.8125rem;
-  line-height:1.5;
+.section-tree{
+  margin:18px 0 0;
+  padding-top:14px;
+  border-top:var(--bw) solid var(--border);
+  min-width:0;
 }
-.wiki-crumbs__item{
+.section-tree__head{ padding:0 10px 6px; }
+.section-tree__root{
+  display:block;
+  min-width:0;
   color:var(--muted);
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.04em;
   text-decoration:none;
-  transition:color .15s ease;
-}
-a.wiki-crumbs__item:hover{color:var(--accent);text-decoration:none}
-.wiki-crumbs__item.is-current{color:var(--fg-soft);font-weight:500}
-.wiki-crumbs__sep{
-  color:var(--muted-2);
-  font-size:0.75rem;
-  line-height:1;
-  user-select:none;
-}
-.wiki-side-nav{
-  display:flex;
-  flex-direction:column;
-  min-width:0;
-  border:none;
-  border-radius:0;
-  background:transparent;
-  padding:0;
-}
-/* 项目头：返回 Wiki / 当前项目名 / 选择器暗示，下方橙线分隔 */
-.wiki-side-nav__head{
-  position:relative;
-  z-index:40;
-  display:flex;
-  align-items:center;
-  gap:4px;
-  padding:0 0 12px;
-  border-bottom:0;
-  margin-bottom:0;
-}
-.wiki-side-nav__back{
-  display:grid;
-  place-items:center;
-  width:26px;
-  height:28px;
-  margin-left:-4px;
-  flex:0 0 auto;
-  border-radius:7px;
-  color:var(--muted);
-  text-decoration:none;
-  transition:background .15s ease, color .15s ease;
-}
-.wiki-side-nav__back svg{
-  width:16px;
-  height:16px;
-  transform:rotate(90deg);
-}
-.wiki-side-nav__back:hover{
-  color:var(--fg);
-  background:var(--bg-muted);
-  text-decoration:none;
-}
-.wiki-side-nav__project{
-  display:flex;
-  align-items:center;
-  gap:6px;
-  flex:1;
-  min-width:0;
-  height:36px;
-  margin-left:1px;
-  padding:0 7px 0 9px;
-  border:0;
-  border-radius:8px;
-  background:transparent;
-  color:var(--fg);
-  font-family:inherit;
-  text-align:left;
-  cursor:pointer;
-  transition:background .15s ease;
-}
-.wiki-side-nav__project:hover,
-.wiki-side-nav__head.is-open .wiki-side-nav__project{background:var(--bg-muted)}
-.wiki-side-nav__title{
-  font-size:0.9375rem;
-  font-weight:700;
-  letter-spacing:-.01em;
-  color:var(--fg);
-  flex:1;
-  min-width:0;
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
 }
-.wiki-side-nav__switch{
-  display:grid;
-  place-items:center;
-  width:22px;
-  height:22px;
-  flex:0 0 auto;
-  color:var(--muted-2);
-}
-.wiki-side-nav__switch svg{width:15px;height:15px}
-/* 项目切换面板（点击项目名展开；条目由 base JS 的 js-dropdown 逻辑控制） */
-.wiki-side-nav__projects{
-  position:absolute;
-  top:calc(100% + 4px);
-  left:0;
-  right:0;
-  z-index:120;
-  padding:12px 10px 8px;
-  background:var(--bg);
-  border:1px solid var(--border);
-  border-radius:14px;
-  box-shadow:0 18px 48px rgba(0,0,0,.16);
-  max-height:min(60vh, 440px);
-  overflow-y:auto;
-  overscroll-behavior:contain;
-}
-.wiki-side-nav__projects[hidden]{display:none}
-/* 空间不足时由 base JS 翻转到项目名上方，避免被滚动区域或页脚裁切 */
-.wiki-side-nav__head.is-flipped .wiki-side-nav__projects{
-  top:auto;
-  bottom:calc(100% + 4px);
-}
-.wiki-side-nav__projects-label{
-  padding:2px 8px 8px;
-  font-size:0.75rem;
-  font-weight:600;
-  color:var(--muted);
-  letter-spacing:.01em;
-}
-.wiki-side-nav__project-link{
-  display:flex;
-  align-items:center;
-  min-height:38px;
-  padding:8px 12px;
-  border-radius:8px;
-  color:var(--fg);
-  font-size:0.875rem;
-  line-height:1.4;
-  text-decoration:none;
-}
-.wiki-side-nav__project-link:hover{
-  background:var(--bg-muted);
-  color:var(--fg);
-  text-decoration:none;
-}
-.wiki-side-nav__project-link.is-current{
-  background:var(--accent-soft);
-  color:var(--accent);
-  font-weight:700;
-}
-.wiki-side-nav__projects-divider{
-  height:1px;
-  margin:8px 4px;
-  background:var(--border);
-}
-.wiki-side-nav__all{
-  display:flex;
-  align-items:center;
-  gap:7px;
-  min-height:38px;
-  padding:8px 8px;
-  border-radius:8px;
-  color:var(--muted);
-  font-size:0.875rem;
-  line-height:1.4;
-  text-decoration:none;
-}
-.wiki-side-nav__all svg{
-  width:15px;
-  height:15px;
-  flex:0 0 auto;
-  transform:rotate(90deg);
-}
-.wiki-side-nav__all:hover{
-  background:var(--bg-muted);
-  color:var(--fg);
-  text-decoration:none;
-}
-.wiki-side-nav__rule{
-  height:2px;
-  margin:0 0 12px;
-  background:linear-gradient(90deg, var(--accent) 0 46%, var(--border) 46% 100%);
-}
-.wiki-side-nav__list{
+.section-tree__root:hover{ color:var(--fg); }
+.section-tree__root.is-active{ color:var(--accent); }
+.section-tree__list{
   list-style:none;
-  margin:0;
-  padding:0 0 4px;
   display:flex;
   flex-direction:column;
   gap:1px;
+  margin:0;
+  padding:0;
 }
-/* 序号：仅顶层列表建立计数器作用域（嵌套分组列表不重置）→ 平铺链与分组条目全列表连续编号 */
-.wiki-side-nav__list:not(.wiki-side-nav__list--nested){counter-reset:wikiseq}
-.wiki-side-nav__item{
-  border-left:3px solid transparent;
-  border-radius:0 8px 8px 0;
-  counter-increment:wikiseq;
-}
-.wiki-side-nav__item.is-current{
-  border-left-color:var(--accent);
-  background:var(--accent-soft);
-}
-.wiki-side-nav__item a{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  padding:8px 10px 8px 7px;
-  font-size:0.8125rem;
-  line-height:1.4;
-  color:var(--fg);
-  text-decoration:none;
-  border-radius:0 8px 8px 0;
+.section-tree__link,
+.section-tree__group-link{
+  display:block;
   min-width:0;
-}
-.wiki-side-nav__item:not(.is-current) a:hover{
-  color:var(--accent);
-  background:var(--bg-muted);
-}
-.wiki-side-nav__item.is-current a{
-  color:var(--fg);
-  font-weight:600;
-}
-.wiki-side-nav__index{
-  flex:0 0 auto;
-  min-width:1.7em;
-  text-align:right;
-  background:transparent;
-  border:none;
-  font-size:0.7188rem;
-  font-weight:500;
-  color:var(--muted-2);
-  font-variant-numeric:tabular-nums;
-}
-/* 序号文本由计数器渲染（见 .wiki-side-nav__list 的 counter-reset）；01 起排 */
-.wiki-side-nav__index::before{content:counter(wikiseq, decimal-leading-zero)}
-.wiki-side-nav__item.is-current .wiki-side-nav__index{
-  background:transparent;
-  color:var(--accent);
-  border-color:transparent;
-}
-.wiki-side-nav__index--folder{
-  background:transparent;
-  border:none;
-  font-size:0.8125rem;
-  width:auto;
-  flex-basis:auto;
-}
-.wiki-side-nav__item-title{
-  flex:1;
-  min-width:0;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-/* # Wiki · 19. 子目录分组（有 title 的子目录内联为可折叠小节；无 title 则穿透）── */
-.wiki-side-nav__group{
-  list-style:none;
-  border-left:0;
-  border-radius:0;
-  margin:8px 0 2px;
-}
-.wiki-group{margin:0}
-.wiki-group__head{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  padding:8px 8px 8px 10px;
-  font-size:0.875rem;
-  line-height:1.4;
-  cursor:pointer;
+  padding:6px 10px;
   border-radius:8px;
-  list-style:none;
-  color:var(--fg);
-  transition:background .15s ease;
+  color:var(--muted);
+  font-size:13.5px;
+  line-height:1.45;
+  text-decoration:none;
+  overflow-wrap:anywhere;
 }
-.wiki-group__head::-webkit-details-marker{display:none}
-.wiki-group__head::marker{content:""}
-.wiki-group__head:hover{background:var(--bg-muted)}
-.wiki-group__head:hover .wiki-group__title{color:var(--accent)}
-.wiki-group__title{
-  flex:1;
-  min-width:0;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  font-weight:600;
-  letter-spacing:.01em;
+.section-tree__link:hover,
+.section-tree__group-link:hover{
   color:var(--fg);
+  background:var(--bg-muted);
   text-decoration:none;
 }
-.wiki-side-nav__group.is-current .wiki-group__title{color:var(--fg)}
-.wiki-group__caret{
+.section-tree__link.is-active,
+.section-tree__group-link.is-active{
+  color:var(--fg);
+  background:var(--bg-muted);
+  font-weight:600;
+  text-decoration:none;
+}
+.section-tree__group-link.is-current{ color:var(--fg); }
+.section-tree__group{ min-width:0; }
+.section-tree__group-head{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  min-width:0;
+}
+.section-tree__group-link{ flex:1 1 auto; }
+.section-tree__group-toggle{
   display:grid;
   place-items:center;
-  width:20px;
-  height:20px;
-  flex:0 0 auto;
+  width:24px;
+  height:28px;
+  flex:0 0 24px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:6px;
+  background:transparent;
   color:var(--muted-2);
-  transform:rotate(-90deg);
-  transition:transform .18s ease, color .15s ease;
+  font:inherit;
+  cursor:pointer;
 }
-.wiki-group[open] > .wiki-group__head .wiki-group__caret{transform:none}
-.wiki-group__head:hover .wiki-group__caret{color:var(--fg)}
-.wiki-side-nav__list--nested{
-  padding:1px 0 3px 10px;
-  margin-left:8px;
-  border-left:1px solid var(--border);
+.section-tree__group-toggle:hover{ color:var(--fg); background:var(--bg-muted); }
+.section-tree__group-toggle:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+.section-tree__caret{
+  display:grid;
+  place-items:center;
+  width:24px;
+  height:28px;
+  flex:0 0 24px;
+  color:inherit;
+  transition:transform .18s;
 }
+.section-tree__group-toggle[aria-expanded="true"] .section-tree__caret{ transform:rotate(180deg); }
+.section-tree__list--nested{
+  margin:1px 0 3px 12px;
+  padding-left:10px;
+  border-left:var(--bw) solid var(--border);
+}
+.section-tree__list--nested[hidden]{ display:none; }
 
-/* # Wiki · Wiki 移动端折叠目录：桌面隐藏，<1024 显示 ── */
-.wiki-mobile{
-  display:none;
-  margin:12px 0 20px;
-  border:1px solid var(--border);
-  border-radius:var(--radius-sm, 10px);
-  background:var(--bg-soft);
-  overflow:hidden;
-  max-width:100%;
-  min-width:0;
-}
-.wiki-mobile[open]{border-color:var(--border-strong)}
-.wiki-mobile__nav{
-  padding:0 8px 10px;
-  border-top:1px solid var(--border);
-  max-height:320px;
-  overflow-y:auto;
-  overscroll-behavior:contain;
-}
-@media (max-width:1023px){
-  .wiki-mobile{display:block}
-}
 /* ─────────────────────────────────────────
    # Wiki · 18. Wiki 项目卡片（templates/wiki/grid.html，双列网格）
 ───────────────────────────────────────── */
@@ -3018,13 +2703,6 @@ a.wiki-crumbs__item:hover{color:var(--accent);text-decoration:none}
   border-radius:inherit;
 }
 .wiki-card:hover .wiki-card__link{color:var(--accent)}
-.wiki-card__count{
-  flex-shrink:0;
-  font-size:0.8125rem;
-  color:var(--muted);
-  white-space:nowrap;
-  font-variant-numeric:tabular-nums;
-}
 .wiki-card__desc{
   margin:0;
   font-size:0.9063rem;
@@ -3042,10 +2720,6 @@ a.wiki-crumbs__item:hover{color:var(--accent);text-decoration:none}
   .wiki-card{padding:18px 20px}
   .wiki-card__title{font-size:1.0625rem}
 }
-@media print{
-  .wiki-side-nav, .wiki-mobile{display:none !important}
-}
-
 /* ─────────────────────────────────────────
    Gallery Component — grid / masonry / justified（自适应照片墙）
    size/gap/radius 经 --g-* 传入；列数与行布局按容器实际宽度推导，无断点参数。
@@ -3193,15 +2867,6 @@ html[data-layout="top"] .sidebar{ display:none; }
   overscroll-behavior:contain;
   scrollbar-width:thin;
   scrollbar-color:var(--border) transparent;
-}
-/* 侧栏头（品牌 + 搜索 + 页面自带头部，如 wiki 项目切换器）。
-   只在侧栏里存在长目录树时吸顶；其它页面保持原来的整列滚动行为。 */
-.sidebar__head{ flex:0 0 auto; min-width:0; }
-.sidebar__scroll:has(.wiki-side-nav) .sidebar__head{
-  position:sticky;
-  top:0;
-  z-index:30;
-  background:var(--bg);
 }
 .sidebar__panel:has(.settings-wrap.is-open){ overflow:visible; }
 .main{
@@ -3488,6 +3153,7 @@ html[data-layout="top"] .topnav{ display:block; }
   flex:none;
 }
 .search-overlay__icon{ width:18px; height:18px; flex:none; color:var(--muted-2); }
+.search-overlay__bar:focus-within{ border-bottom-color:var(--accent); box-shadow:inset 0 -2px 0 var(--accent); }
 .search-overlay__input{
   flex:1;
   min-width:0;
@@ -3700,12 +3366,6 @@ body.is-search-open{ overflow:hidden; }
 .side-nav__sub[hidden]{ display:none; }
 .side-nav__link--sub{ height:34px; font-size:14px; }
 
-/* Wiki project pages: sidebar order is brand → project tree.
-   The global site nav is hidden whenever a project tree is present, on
-   desktop and in the mobile drawer (both layouts), so the menu mirrors the
-   PC wiki sidebar instead of repeating the site navigation. */
-.sidebar__panel:has(.wiki-side-nav) .side-nav{ display:none; }
-
 /* ── Sidebar footer ── */
 .sidebar__footer{
   margin-top:auto;
@@ -3731,7 +3391,7 @@ body.is-search-open{ overflow:hidden; }
 .search-trigger .icon-btn:hover{ color:var(--fg); background:var(--bg-muted); }
 .search-trigger .icon-btn svg{ width:18px; height:18px; }
 .footer__actions{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:nowrap; }
-.footer__hint{ font-size:12px; color:var(--muted-2); white-space:nowrap; }
+.footer__hint{ font-size:12px; color:var(--muted); white-space:nowrap; }
 
 /* ── Theme / settings controls ── */
 .site-controls{ display:flex; align-items:center; gap:2px; flex:none; }
@@ -3935,41 +3595,6 @@ body.is-search-open{ overflow:hidden; }
   .menu-btn{ display:none; }
   html[data-layout="side"] .sidebar{ display:flex; }
   html[data-layout="top"] .sidebar{ display:none; }
-
-  /* Top layout + wiki project: keep the project tree as a left column.
-     The top bar already carries brand/nav/search, so only the tree is shown.
-     Narrower tree/TOC rails and tighter main padding leave the same 760px
-     reading measure as blog pages inside the 1200px shell. */
-  html[data-layout="top"]:has(.wiki-side-nav){
-    --sidebar-w:230px;
-    --toc-w:170px;
-  }
-  html[data-layout="top"] .shell:has(.wiki-side-nav){
-    grid-template-columns:var(--sidebar-w) minmax(0,1fr) var(--toc-w);
-  }
-  html[data-layout="top"] .sidebar:has(.wiki-side-nav){
-    display:flex;
-    position:sticky;
-    top:var(--header-h);
-    height:calc(100dvh - var(--header-h));
-    padding:24px 14px 18px;
-  }
-  html[data-layout="top"] .sidebar:has(.wiki-side-nav) .brand,
-  html[data-layout="top"] .sidebar:has(.wiki-side-nav) .side-nav,
-  html[data-layout="top"] .sidebar:has(.wiki-side-nav) .search,
-  html[data-layout="top"] .sidebar:has(.wiki-side-nav) .sidebar__footer{
-    display:none;
-  }
-  /* The top bar already links back to Wiki, so the tree can use that space
-     for the project name and long document titles. */
-  html[data-layout="top"] .wiki-side-nav__back{ display:none; }
-  html[data-layout="top"] .wiki-side-nav__item a{ padding-right:4px; }
-  html[data-layout="top"] .shell:has(.wiki-side-nav) .main{
-    grid-column:2;
-    padding-left:18px;
-    padding-right:18px;
-  }
-  html[data-layout="top"] .shell:has(.wiki-side-nav) .toc-aside{ grid-column:3; }
 }
 /* Listing pages keep the same main column as article pages. Article pages
    reserve a right rail for the TOC; without it, lists used to stretch into
@@ -3988,11 +3613,6 @@ body.is-search-open{ overflow:hidden; }
   html[data-layout="top"] .shell:not(:has(.toc-aside)):has(.cat-dir),
   html[data-layout="top"] .shell:not(:has(.toc-aside)):has(.term-cloud){
     grid-template-columns:minmax(0,1fr) var(--toc-w);
-  }
-  /* Wiki project overview pages have no TOC, but keep the same empty right
-     rail as wiki articles so the reading column never shifts between them. */
-  html[data-layout="side"] .shell:has(.wiki-side-nav):not(:has(.toc-aside)){
-    grid-template-columns:var(--sidebar-w) minmax(0,1fr) var(--toc-w);
   }
 }
 /* Cap listing content to the article reading measure so the list and the
@@ -4017,29 +3637,6 @@ body.is-search-open{ overflow:hidden; }
   html[data-layout="top"] .shell,
   html[data-layout="side"] .shell{ grid-template-columns:var(--sidebar-w) minmax(0,1fr); }
   html[data-layout="top"] .shell{ grid-template-columns:minmax(0,1fr); }
-  /* Top layout wiki: the left tree stays, only the article TOC disappears. */
-  html[data-layout="top"] .shell:has(.wiki-side-nav){ grid-template-columns:var(--sidebar-w) minmax(0,1fr); }
-}
-@media (min-width:961px) and (max-width:1023px){
-  /* With the TOC hidden, trim the wiki rail and main gutter so the reading
-     measure still matches the 760px used by blog pages. */
-  html[data-layout="top"]:has(.wiki-side-nav){
-    --sidebar-w:200px;
-    --toc-w:190px;
-  }
-  html[data-layout="top"] .shell:has(.wiki-side-nav) .main{
-    padding-left:16px;
-    padding-right:16px;
-  }
-  html[data-layout="top"] .wiki-side-nav__title{ font-size:0.8125rem; }
-  /* The narrower tree wraps long document names instead of clipping them. */
-  html[data-layout="top"] .wiki-side-nav__item-title,
-  html[data-layout="top"] .wiki-group__title{
-    white-space:normal;
-    overflow:visible;
-    text-overflow:clip;
-    line-height:1.35;
-  }
 }
 @media (max-width:960px){
   html{ scroll-padding-top:calc(var(--header-h) + 12px); }
@@ -4125,20 +3722,45 @@ body.is-search-open{ overflow:hidden; }
   /* Very narrow phones: reclaim the bar for brand + search + settings. */
   html[data-layout="top"] .socials--header{ display:none; }
 }
+/* Top layout: wiki document pages keep the project tree as a left rail.
+   The top bar already carries brand/nav/search, so the rail shows only the
+   tree and keeps the same reading measure as the side layout. */
+@media (min-width:961px){
+  html[data-layout="top"] .shell:has(.section-tree){
+    --sidebar-w:230px;
+    --toc-w:170px;
+    grid-template-columns:var(--sidebar-w) minmax(0,1fr) var(--toc-w);
+  }
+  html[data-layout="top"] .shell:has(.section-tree):not(:has(.toc-aside)){
+    grid-template-columns:var(--sidebar-w) minmax(0,1fr);
+  }
+  html[data-layout="top"] .sidebar:has(.section-tree){
+    display:flex;
+    position:sticky;
+    top:var(--header-h);
+    height:calc(100dvh - var(--header-h));
+  }
+  html[data-layout="top"] .sidebar:has(.section-tree) .sidebar__head,
+  html[data-layout="top"] .sidebar:has(.section-tree) .side-nav,
+  html[data-layout="top"] .sidebar:has(.section-tree) .sidebar__footer{
+    display:none;
+  }
+  html[data-layout="top"] .sidebar:has(.section-tree) .section-tree{
+    margin-top:0;
+    padding-top:0;
+    border-top:0;
+  }
+  html[data-layout="top"] .shell:has(.section-tree) .main{ grid-column:2; }
+  html[data-layout="top"] .shell:has(.section-tree) .toc-aside{ grid-column:3; }
+}
+@media (min-width:961px) and (max-width:1023px){
+  /* The TOC is hidden in this range, so the tree rail and article share the
+     shell without an empty third column. */
+  html[data-layout="top"] .shell:has(.section-tree){
+    grid-template-columns:var(--sidebar-w) minmax(0,1fr);
+  }
+}
 @media (prefers-reduced-motion:reduce){
   .sidebar{ transition:none; }
   .skip-link{ transition:none; }
-}
-
-/* Top layout: mobile keeps the wiki tree in the article; desktop moves it
-   into the left column (see the 961px block above). */
-html[data-layout="top"] .wiki-mobile{ display:block; }
-@media (min-width:1024px){
-  html[data-layout="top"] .wiki-mobile{ max-width:var(--content-max); }
-}
-@media (min-width:961px){
-  /* Both desktop layouts show the wiki tree in the left column, so the
-     collapsible in-article copy is only for phones / tablets in the drawer. */
-  html[data-layout="side"] .wiki-mobile,
-  html[data-layout="top"] .wiki-mobile{ display:none; }
 }

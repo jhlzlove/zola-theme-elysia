@@ -1,18 +1,19 @@
-# Zola configuration — Elysia Theme (modern minimalist)
-base_url = "https://blog.elysiamoon.com/zola-theme-elysia/"
-author="Elysia"
+# Zola configuration — Elysia Theme
+# Every key below is read by the theme templates, the search providers or Zola
+# itself. Add site-specific values only where marked "site data".
+
+# base_url = "https://blog.elysiamoon.com/zola-theme-elysia/"
+base_url = "http://localhost:8080"
+author = "Elysia"
 title = "诗酒趁年华"
 description = "A modern, minimalist Zola theme — Reading is enjoyment."
 default_language = "zh"
-compile_sass = false
-build_search_index = false
 generate_feeds = true
 feed_filenames = ["atom.xml"]
-minify_html = false
 
 taxonomies = [
-    {name = "categories", feed = true, paginate_by = 12, paginate_path = "page"},
-    {name = "tags", feed = true, paginate_by = 12, paginate_path = "page"},
+    { name = "categories", feed = true },
+    { name = "tags", feed = true },
 ]
 
 [markdown]
@@ -31,18 +32,35 @@ taxonomies = "off"
 anchors = "on"
 
 [extra]
-# ── Site Identity ──
+# ── Content model ───────────────────────────────────────────────────────────
+# Sections whose pages are treated as the site's main content stream. The home,
+# archive, taxonomy, heatmap and previous/next queries only include pages whose
+# `relative_path` starts with one of these directory names. Everything outside
+# the list (wiki, resume, utility pages, …) is still built, it is just not part
+# of the blog stream. Pages that should not be listed at all can also use
+# Zola's `hidden = true`.
+main_sections = ["blog"]
+
+# ── Site identity (site data) ───────────────────────────────────────────────
 avatar = "/avatar.jpg"
 avatar_alt = "Elysia"
 site_motto = "不修来世不修仙 且留大道在人间"
 
-# ── Navigation — [[extra.nav]] ──
-# 顶层项可带 children（桌面下拉 / 侧栏折叠 / 移动端抽屉展开）；省略 url 时该项只作为分组。
-# 菜单名称双模式（与 [extra.features].i18n 开关正交，均可用）：
-# - name = "博客"：直接显示，零 translations 维护成本；
-# - name_key = "menu_blog"：经 trans(key, lang=cur_lang) 翻译，需在 [translations] 与各 [languages.<code>.translations] 中定义；
-# - 两者都写时 name 优先。
-# - URL 保持与语言无关的形式（如 "/"、"/wiki/"），模板按 cur_lang 自动加前缀
+# Display names for the language switcher. Keys are Zola language codes; a
+# missing entry falls back to the code itself.
+[extra.language_names]
+zh = "中文"
+en = "English"
+
+# Asset cache busting. Change once after editing static assets.
+[extra.assets]
+version = "20261210"
+
+# ── Navigation — [[extra.nav]] ──────────────────────────────────────────────
+# A top-level item may have `children` (dropdown / collapsible group).
+# Omit `url` on an item to render a group-only toggle.
+# Labels use either `name` (literal) or `name_key` (translation key).
+# URLs stay language-agnostic; the nav components add the language prefix.
 [[extra.nav]]
 name_key = "menu_blog"
 url = "/"
@@ -58,10 +76,6 @@ children = [
 name_key = "menu_wiki"
 url = "/wiki/"
 icon = "📚"
-# 子项自动从 content/wiki 读取（顶层 wiki/<project>/_index.md）：
-# 顺序取各项目 _index.md 的 weight；只列当前语言有 _index.<lang>.md 的项目；
-# 项目里写 [extra] nav = false 可排除，nav_title / nav_icon 可覆盖标签与图标。
-children_from = "wiki"
 
 [[extra.nav]]
 name_key = "menu_more"
@@ -73,7 +87,7 @@ children = [
   { name_key = "menu_links", url = "/links/", icon = "🔗" },
 ]
 
-# ── Social Icons (bottom) ──
+# ── Social icons (sidebar / header) ─────────────────────────────────────────
 [[extra.socials]]
 name = "GitHub"
 url = "https://github.com"
@@ -89,38 +103,24 @@ name = "Email"
 url = "mailto:hello@example.com"
 icon = "mail"
 
-# Footer (markdown supported, empty text hides the footer line)
-# icp / police / moe 留空则不显示对应备案项
+# ── Footer ──────────────────────────────────────────────────────────────────
+# `text` accepts Markdown. Empty values hide the matching element.
 [extra.footer]
 icp = ""
 police = ""
-moe = "萌 ICP 备案 20268080 号"
-text = """
-<span id="jinrishici-sentence"></span> <script src="https://sdk.jinrishici.com/v2/browser/jinrishici.js" charset="utf-8"></script>
+moe = ""
+text = "© 2026 主题 [Elysia](https://github.com/jhlzlove/zola-theme-elysia) · 由 [Zola](https://www.getzola.org) 驱动"
 
-© 2026 主题 [Elysia](https://github.com/jhlzlove/zola-theme-elysia) · 由 [Zola](https://www.getzola.org) 驱动
-"""
-
-# ── Inject head — arbitrary <link> etc. ──
-# Example: { rel = "stylesheet", href = "https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-web/style.css" }
+# ── Extra <head> links ──────────────────────────────────────────────────────
+# Example: { rel = "stylesheet", href = "https://example.com/font.css" }
 [extra.inject]
-head = [
-  { rel = "stylesheet", href = "https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-web/style.css" },
-  { rel = "stylesheet", href = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" },
-  { rel = "stylesheet", href = "https://fontsapi.zeoseven.com/442/main/result.css" },
-]
+head = []
 
-# ── Style / Palette / Fonts ──
+# ── Style / palette / fonts ─────────────────────────────────────────────────
+# layout: "side" (default) or "top". Visitors can override it at runtime.
 # palette: "default" | "lime" | "orange" | "violet" | "custom"
-# font_base_size: 全站基准字号（html rem 锚点；除正文/代码/简历外的 UI 文字都以此缩放）
-# font_body_size: 文章正文；font_code_size: 代码块；font_*_family 为完整字体栈
-# fonts: 字体切换器列表（name 显示名，family 正文字体栈，code_family 可选代码字体栈）
-# default_font: 与 fonts[].id 对应；为空则使用 font_body_family / font_code_family
+# fonts: switcher entries; `default_font` matches fonts[].id.
 [extra.style]
-# ── Navigation layout ──
-# "side" (default): fixed sidebar inside the 1440px reading container
-# "top": sticky top bar with dropdown groups
-# Visitors can switch at runtime from the settings panel; config is the default.
 layout = "side"
 default_palette = "default"
 default_font = "wenkai"
@@ -136,16 +136,14 @@ fonts = [
   { id = "mono", name = "等宽", family = ["Maple Mono NF CN", "JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"], code_family = ["Maple Mono NF CN", "JetBrains Mono", "ui-monospace", "Menlo", "Consolas", "monospace"] },
 ]
 
-# ── Comments ──
-# enable 总开关；provider: "giscus" | "artalk" | "waline" | "none"
-# 单篇可在 [extra] 中用 comment_enable = false / true 单独关闭或开启（优先于全站）
-# provider 为唯一开关（不按服务地址自动推断）；空值或 "none" 时不渲染评论区
+# ── Comments ────────────────────────────────────────────────────────────────
+# `provider` is the only switch: giscus | artalk | waline | none.
+# A page can override with extra.comment_enable = true/false.
 [extra.comments]
 enable = false
-provider = "giscus"   # e.g. "artalk"
+provider = "giscus"
 comment_title = "欢迎评论 — 留下你的想法"
 
-# ── Giscus ──
 [extra.comments.giscus]
 repo = "user/repo"
 repo_id = "repo_id"
@@ -159,33 +157,28 @@ input_position = "top"
 theme = "preferred_color_scheme"
 lang = "zh-CN"
 
-# ── Artalk ── https://artalk.js.org
 [extra.comments.artalk]
-server = ""          # e.g. "https://artalk.example.com"
-site = ""            # site name, optional
-placeholder = ""     # placeholder text
-no_comment = ""      # text when no comments
-page_key = ""        # leave empty to use pathname
+server = ""
+site = ""
+placeholder = ""
+no_comment = ""
+page_key = ""
 gravatar_mirror = ""
 avatar_mirror = ""
 
-# ── Waline ── https://waline.js.org
 [extra.comments.waline]
-serverURL = ""       # e.g. "https://waline.example.com"
+serverURL = ""
 lang = "zh-CN"
-dark = "auto"        # "auto" | css selector
+dark = "auto"
 emoji = ["https://unpkg.com/@waline/emojis@1.1.0/bilibili"]
 meta = ["nick", "mail", "link"]
 requiredMeta = ["nick", "mail"]
 login = "false"
 placeholder = ""
 
-# ── Search ──
-# provider: "pagefind"（默认，本地索引）| "algolia" | "none"
-# pagefind：构建后运行 ./pagefind_extended --site public 生成 public/pagefind/ 索引，无需任何 key（中文站必须用 extended，普通版 pagefind 不含中文分词）
-# pagefind_path：bundle 输出目录（`pagefind_extended --site public` 的位置），站内相对路径
-# algolia：见下方 [extra.search.algolia]（需 app_id + api_key + index_name）
-# placeholder：搜索框提示文案的翻译 key（见 [translations] search_placeholder），自定义 key 必须在各语言 translations 中定义，否则构建会报错（与菜单 name_key 规则一致）
+# ── Search ──────────────────────────────────────────────────────────────────
+# provider: pagefind (local index) | algolia | none
+# `placeholder` is a translation key, not literal text.
 [extra.search]
 enable = true
 provider = "pagefind"
@@ -193,59 +186,34 @@ hits_per_page = 8
 placeholder = "search_placeholder"
 pagefind_path = "pagefind/"
 
-# ── Algolia Search ── Get from https://dashboard.algolia.com
 [extra.search.algolia]
-app_id = ""          # e.g. "LATENCY"
-api_key = ""         # search-only API key
-index_name = ""      # e.g. "elysia"
+app_id = ""
+api_key = ""
+index_name = ""
 show_powered_by = true
 
-# ── API Services — 外部接口（各服务独立子表，按需扩展）──
-# sitemap：link 卡片元数据增强。访客打开页面时用卡片 href 请求 api，
-# 成功则用返回的 title / desc / icon 覆盖卡片，失败则保留用户手写信息。
-# api 中的 {href} 为占位符
-# 设置 api 可以自动提取网页标题、图标，服务部署方法：https://github.com/xaoxuu/site-info-api/
-# 接口测试通过后，把按钮的 href 部分替换成 {href} 之后填写到下方，例如：https://api.xaox.cc/site_info/v1?url={href}
+# ── Optional external services ──────────────────────────────────────────────
+# sitemap: enrich `link` cards with remote title / description / icon.
+# `{href}` is replaced with the card URL. Empty api disables the feature.
 [extra.api.sitemap]
-enable = true
-api = "https://melodious-lily-64ecd1.netlify.app/.netlify/functions/index?url={href}"
+enable = false
+api = ""
 
-# ── Features ──
+# ── Feature flags ───────────────────────────────────────────────────────────
 [extra.features]
-# Show year progress bar
 year_progress = true
-# Enable TOC on pages
 toc = true
-# Show line numbers in code blocks (true by default)
 code_line_numbers = true
-# Show reading time
 show_reading_time = true
-# Show language switcher (default true; false hides it; menu name / name_key both work either way)
 i18n = true
-# ── Article Expiry — 文章过期提示 ──
-# 在文章头部显示过期提醒：根据 date/updated 与当前时间计算，超过 expiry_days 天即显示
-# 单篇可用 [extra] expiry_enable = true/false 单独开关（单篇配置优先于全局），expiry_days / expiry_text 覆写阈值与文案
-# 文案通过 Zola translations 管理：key 为 `article_expiry`，支持占位符 {date}（最后更新日期） {diff}（距今实际天数） {days}（阈值天数）
-# 默认语言在 [translations] 中配置，其他语言在 [languages.<code>.translations] 中配置
 expiry_enable = true
 expiry_days = 90
-# ── License — 文章许可声明（正文末）──
-# 文案优先级：单篇 extra.license_text > 此处 license_text > translations 的 license_text；
-# license_text 为 Markdown，支持占位符 {author} {title} {url}；
-# 单篇以 extra.license_enable = false 关闭（优先于全站）；英文默认文案在 [languages.en.translations] 中
 license_enable = true
-# license_text = "本文作者：{author} · 许可协议 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) · 转载请注明出处 [原文链接]({url})"
-# ── KaTeX ── 设 katex_enable = true 即启用 $...$ / $$...$$ 数学公式
 katex_enable = true
-# 可选：自定义 CDN，默认 jsDelivr 0.16.9
-# katex_css_url = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"
-# katex_js_url = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"
-# katex_auto_render_url = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
-# ── Lightbox ── 正文图片点击放大（PhotoSwipe CDN），默认开启；false 则点击走原链接
 lightbox_enable = true
 
-# ── Translations — 默认语言 (zh) ──
-# 增删菜单时：只需在 [[extra.nav]] 中改一套，同步在此与 [languages.en.translations] 中增删对应 key
+# ── Translations — default language (zh) ────────────────────────────────────
+# Keep every key in sync with [languages.en.translations].
 [translations]
 menu_blog = "博客"
 menu_wiki = "Wiki"
@@ -257,9 +225,10 @@ menu_resume = "简历"
 menu_friends = "友链"
 menu_links = "工具集"
 menu_more = "更多"
+
 article_expiry = "本文最后更新于 {date}，距今已有 {diff} 天（超过 {days} 天未更新），内容可能已过时，请注意甄别。"
 toc_title = "目录"
-toc_on_this_page = "本页目录"
+toc_float_label = "文章目录"
 search_placeholder = "搜索文章与知识库"
 license_text = """
 本文作者：{author}
@@ -269,18 +238,16 @@ license_text = """
 许可协议: 本文遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 转载请注明出处.
 """
 
-# ── UI 文案 ── 界面共享文案。模板一律通过 trans(key=…, lang=cur_lang) 读取，
-# 不再用 `{% if cur_lang == "en" %}` 二选一，因此新增语言时只需补这里的 key。
-# 带数值的文案拆成 prefix/suffix，由模板把数字插在中间（trans() 不做插值）。
 skip_to_content = "跳到正文"
 nav_menu = "菜单"
+primary_nav = "主导航"
 sidebar_label = "侧边栏"
+breadcrumb_label = "面包屑"
 back_to_top = "返回顶部"
 social_links = "社交链接"
 search = "搜索"
 search_close = "关闭搜索"
 search_results = "搜索结果"
-search_clear = "清空搜索"
 search_hint_select = "选择"
 search_hint_open = "打开"
 search_hint_close = "关闭"
@@ -289,9 +256,30 @@ search_page_title = "搜索"
 search_page_desc_pagefind = "基于本地 Pagefind 索引的全站搜索，输入关键词实时检索"
 search_page_desc_algolia = "基于 Algolia 的全站搜索，输入关键词实时检索"
 search_disabled_title = "搜索未启用"
-toc_float_label = "文章目录"
+search_disabled_desc = "在 zola.toml 的 [extra.search] 中启用 pagefind 或 algolia 后，搜索框会出现在侧栏与页头。"
+search_powered_by = "搜索由"
+search_page_hint_pagefind = "提示：按 / 或 Ctrl/⌘ K 打开搜索浮层；本页支持 ?q=关键词 直达。本地索引在每次构建后运行 pagefind_extended --site public 生成（中文必须用 extended）。"
+search_page_hint_algolia = "提示：按 / 或 Ctrl/⌘ K 打开搜索浮层；本页支持 ?q=关键词 直达。"
+search_loading = "搜索中…"
+search_error = "搜索出错，请稍后重试"
+search_no_results = "未找到 “{query}” 相关结果"
+search_empty_hint = "输入关键词搜索文章与知识库"
+search_index_missing = "本地搜索索引缺失，请先运行 pagefind_extended --site public 生成索引（中文必须用 extended）"
+search_untitled = "无标题"
+search_results_count = "找到 {count} 条结果 · {ms}ms"
+search_ui_clear = "清除"
+search_ui_load_more = "加载更多结果"
+search_ui_filters = "筛选"
+search_ui_zero = "没有找到 “[SEARCH_TERM]” 相关结果"
+search_ui_many = "找到 [COUNT] 条 “[SEARCH_TERM]” 相关结果"
+search_ui_one = "找到 [COUNT] 条 “[SEARCH_TERM]” 相关结果"
+search_ui_alt = "没有找到 “[SEARCH_TERM]”，改为显示 “[DIFFERENT_TERM]” 的结果"
+search_ui_suggestion = "试试搜索："
+search_ui_searching = "正在搜索 [SEARCH_TERM]..."
+friend_feed_unavailable = "订阅暂不可用"
+friend_feed_not_configured = "暂未配置 feed 订阅"
 footer_filing_label = "网站备案信息"
-# 设置面板
+
 settings = "设置"
 sidebar_footer_hint = "主题与偏好"
 settings_layout = "布局"
@@ -307,7 +295,9 @@ palette_custom_accent = "自定义配色"
 settings_font = "字体"
 settings_language = "语言"
 theme_toggle = "切换主题"
-# 文章
+theme_to_dark = "亮色模式 - 点击切换为暗色"
+theme_to_light = "暗色模式 - 点击切换为亮色"
+
 article_pinned = "置顶"
 article_encrypted = "加密"
 article_updated = "更新于"
@@ -324,37 +314,51 @@ password_unlock = "解锁"
 password_error = "密码错误，请重试"
 prev_post = "上一篇"
 next_post = "下一篇"
-# 列表 / 分页 / 空状态
+
 posts_count_suffix = " 篇"
 date_format = "%Y年%m月%d日"
-taxonomy_filtered_suffix = " 篇文章 · 已过滤 wiki"
-wiki_toc_label = "Wiki 目录"
-wiki_back_to = "返回 "
-wiki_switch_project = "切换项目"
-wiki_all_projects = "全部知识库"
-search_page_hint_pagefind = "提示：按 / 或 Ctrl/⌘ K 打开搜索浮层；本页支持 ?q=关键词 直达。本地索引在每次构建后运行 pagefind_extended --site public 生成（中文必须用 extended，普通版不支持中文分词）。"
-search_page_hint_algolia = "提示：按 / 或 Ctrl/⌘ K 打开搜索浮层；本页支持 ?q=关键词 直达。"
+taxonomy_categories = "分类"
+taxonomy_tags = "标签"
+taxonomy_filtered_suffix = " 篇文章"
+taxonomy_summary_suffix = " 个"
+taxonomy_dir_hint = " · 以目录形式展示"
+view_category = "查看分类"
 prev_page = "‹ 上一页"
 next_page = "下一页 ›"
 list_empty = "还没有内容，去 content/ 创建你的第一篇文章吧。"
 loading = "加载中"
-pagination_hint_suffix = " 篇文章 · 建议在 _index.md 中设置 paginate_by 以启用分页"
+pagination_hint_suffix = " 篇文章 · 在 _index.md 中设置 paginate_by 以启用分页"
 archive_empty = "暂无归档"
-taxonomy_summary_suffix = " 个"
-taxonomy_dir_hint = " · 以目录形式展示"
-view_category = "查看分类"
-# 404
 not_found_title = "页面未找到"
 not_found_desc = "你访问的页面不存在或已被移动。"
 back_home = "← 返回首页"
+
+year_progress = "今年已过去 {passed} / {total} 天 · {percent}%"
+year_progress_label = "年度进度"
+copy_code = "复制"
+copied_code = "已复制"
+load_all_done = "— 已加载全部 —"
+audio_play = "播放"
+audio_pause = "暂停"
+audio_expand = "展开列表"
+audio_collapse = "收起列表"
+
+heatmap_desc = "统计每日发布数量 · 横轴月份 · 纵轴周一至周五（周末合并） · 点位深浅表示数量"
+heatmap_weekdays = "一,二,三,四,五"
+heatmap_months = "1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月"
+heatmap_less = "少"
+heatmap_more = "多"
+heatmap_stats = "共 {total} 篇 · 最多单日 {max} 篇"
+heatmap_day = "{date}: {count} 篇"
+
 
 [languages.en]
 title = "Elysia EN"
 description = "A modern minimalist Zola theme — Reading is enjoyment."
 generate_feeds = true
 taxonomies = [
-    {name = "categories", feed = true},
-    {name = "tags", feed = true},
+    { name = "categories", feed = true },
+    { name = "tags", feed = true },
 ]
 
 [languages.en.translations]
@@ -368,22 +372,23 @@ menu_resume = "Resume"
 menu_friends = "Friends"
 menu_links = "Tools"
 menu_more = "More"
+
 article_expiry = "This article was last updated on {date} ({diff} days ago, over the {days}-day threshold). The content may be outdated, please verify the information."
 toc_title = "On this page"
-toc_on_this_page = "On this page"
+toc_float_label = "Table of contents"
 search_placeholder = "Search posts and wikis"
 license_text = "Author: {author} · Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) · Please credit the [original article]({url}) when sharing"
 
-# ── UI strings (English) ── mirror of [translations]; add new languages the same way.
 skip_to_content = "Skip to content"
 nav_menu = "Menu"
+primary_nav = "Primary"
 sidebar_label = "Sidebar"
+breadcrumb_label = "Breadcrumb"
 back_to_top = "Back to top"
 social_links = "Social links"
 search = "Search"
 search_close = "Close search"
 search_results = "Search results"
-search_clear = "Clear search"
 search_hint_select = "select"
 search_hint_open = "open"
 search_hint_close = "close"
@@ -392,8 +397,30 @@ search_page_title = "Search"
 search_page_desc_pagefind = "Full-text search over the local Pagefind index."
 search_page_desc_algolia = "Full-text search powered by Algolia."
 search_disabled_title = "Search is disabled"
-toc_float_label = "Table of contents"
+search_disabled_desc = "Enable pagefind or algolia under [extra.search] in zola.toml to show the search box in the sidebar and header."
+search_powered_by = "Search by"
+search_page_hint_pagefind = "Tip: press / or Ctrl/⌘ K to open the search overlay; this page also accepts ?q=. The local index is rebuilt after each build with pagefind_extended --site public."
+search_page_hint_algolia = "Tip: press / or Ctrl/⌘ K to open the search overlay; this page also accepts ?q=."
+search_loading = "Searching…"
+search_error = "Search failed, please try again."
+search_no_results = "No results for “{query}”"
+search_empty_hint = "Type a keyword to search posts and wiki pages"
+search_index_missing = "The local search index is missing. Run pagefind_extended --site public after the build (Chinese sites must use extended)."
+search_untitled = "Untitled"
+search_results_count = "{count} results · {ms}ms"
+search_ui_clear = "Clear"
+search_ui_load_more = "Load more results"
+search_ui_filters = "Filters"
+search_ui_zero = "No results for “[SEARCH_TERM]”"
+search_ui_many = "[COUNT] results for “[SEARCH_TERM]”"
+search_ui_one = "[COUNT] result for “[SEARCH_TERM]”"
+search_ui_alt = "No results for “[SEARCH_TERM]”, showing results for “[DIFFERENT_TERM]” instead"
+search_ui_suggestion = "Try searching for:"
+search_ui_searching = "Searching for [SEARCH_TERM]..."
+friend_feed_unavailable = "Feed unavailable"
+friend_feed_not_configured = "No feed configured"
 footer_filing_label = "Site registration"
+
 settings = "Settings"
 sidebar_footer_hint = "Theme & preferences"
 settings_layout = "Layout"
@@ -409,6 +436,9 @@ palette_custom_accent = "Custom accent"
 settings_font = "Font"
 settings_language = "Language"
 theme_toggle = "Toggle theme"
+theme_to_dark = "Light mode - click to switch to dark"
+theme_to_light = "Dark mode - click to switch to light"
+
 article_pinned = "Pinned"
 article_encrypted = "Encrypted"
 article_updated = "Updated"
@@ -425,24 +455,39 @@ password_unlock = "Unlock"
 password_error = "Wrong password, please try again"
 prev_post = "Previous"
 next_post = "Next"
+
 posts_count_suffix = " posts"
 date_format = "%Y-%m-%d"
-taxonomy_filtered_suffix = " posts · wiki excluded"
-wiki_toc_label = "Wiki contents"
-wiki_back_to = "Back to "
-wiki_switch_project = "Switch project"
-wiki_all_projects = "All knowledge bases"
-search_page_hint_pagefind = "Tip: press / or Ctrl/⌘ K to open the search overlay; this page also accepts ?q=. The local index is rebuilt after each build with pagefind_extended --site public (use the extended build for Chinese — the standard build has no CJK segmentation)."
-search_page_hint_algolia = "Tip: press / or Ctrl/⌘ K to open the search overlay; this page also accepts ?q=."
+taxonomy_categories = "Categories"
+taxonomy_tags = "Tags"
+taxonomy_filtered_suffix = " posts"
+taxonomy_summary_suffix = " "
+taxonomy_dir_hint = " · shown as folders"
+view_category = "View category"
 prev_page = "‹ Prev"
 next_page = "Next ›"
 list_empty = "Nothing here yet — create your first post under content/."
 loading = "Loading"
 pagination_hint_suffix = " posts · set paginate_by in _index.md to enable pagination"
 archive_empty = "No entries yet"
-taxonomy_summary_suffix = " "
-taxonomy_dir_hint = " · shown as folders"
-view_category = "View category"
 not_found_title = "Page not found"
 not_found_desc = "The page you requested does not exist or has moved."
 back_home = "← Back home"
+
+year_progress = "{passed} / {total} days of the year have passed · {percent}%"
+year_progress_label = "Year progress"
+copy_code = "Copy"
+copied_code = "Copied"
+load_all_done = "— All posts loaded —"
+audio_play = "Play"
+audio_pause = "Pause"
+audio_expand = "Expand list"
+audio_collapse = "Collapse list"
+
+heatmap_desc = "Daily publishing activity · months on the x-axis · Monday to Friday on the y-axis (weekends merged) · darker cells mean more posts"
+heatmap_weekdays = "Mon,Tue,Wed,Thu,Fri"
+heatmap_months = "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec"
+heatmap_less = "Less"
+heatmap_more = "More"
+heatmap_stats = "{total} posts · busiest day: {max}"
+heatmap_day = "{date}: {count} posts"

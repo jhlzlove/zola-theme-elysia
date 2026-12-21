@@ -11,21 +11,18 @@ description = "逐项说明 zola.toml 的配置，覆盖所有常用项，开箱
 
 ```toml
 base_url = "https://example.com"
+author = "Elysia"
 title = "我的博客"
 description = "记录文章和笔记"
 default_language = "zh"
-compile_sass = false
-build_search_index = false
 generate_feeds = true
 feed_filenames = ["atom.xml"]
-minify_html = false
 theme = "elysia"  # 仅子模块方式需要
 ```
 
 - `base_url`：线上真实地址，影响链接、Feed、sitemap 与 canonical。上线前必改。
+- `author`：站点作者，用作许可声明与简历页页脚的回退作者。
 - `default_language`：默认语言，如 `zh` / `en`。
-- `compile_sass`：本主题不使用 Sass，保持 `false`。
-- `build_search_index`：Zola 自带索引，本主题不用（默认 Pagefind 本地索引，另可选 Algolia），保持 `false`。
 - `generate_feeds` / `feed_filenames`：生成 `atom.xml` 等订阅。
 - `theme`：主题目录名，仅在 `themes/elysia/` 方式下需要。
 
@@ -33,13 +30,13 @@ theme = "elysia"  # 仅子模块方式需要
 
 ```toml
 taxonomies = [
-  {name = "categories", feed = true, paginate_by = 12, paginate_path = "page"},
-  {name = "tags", feed = true, paginate_by = 12, paginate_path = "page"},
+  {name = "categories", feed = true},
+  {name = "tags", feed = true},
 ]
 ```
 
 - `categories` / `tags` 为内置分类与标签，必须通过 `[taxonomies]` 写入文章，前台才会计数。
-- `paginate_by`：taxonomy 列表分页数；`feed`：是否生成订阅。
+- `feed`：是否为该 taxonomy 生成订阅源；分类/标签页按 `main_sections` 过滤后一次性展示，主题模板不做分页。
 
 ## Slugify
 
@@ -76,9 +73,17 @@ style = "class"
 
 ```toml
 [extra]
+main_sections = ["blog"]   # 主内容流目录，可写多个
 avatar = "/avatar.jpg"
 avatar_alt = "Elysia"
 site_motto = "记录、分享与阅读"
+
+[extra.language_names]
+zh = "中文"
+en = "English"
+
+[extra.assets]
+version = "20261210"
 
 [extra.footer]
 text = "© 2026 我的博客"
@@ -87,9 +92,11 @@ police = ""
 moe = ""
 ```
 
-- `layout`：默认导航布局。`side` 为左侧栏（1440px 阅读容器，侧栏属于内容容器而不是视口），`top` 为顶部栏（1200px 容器）。访客可在「设置」面板中临时切换，选择保存在本地。
+- `main_sections`：主内容流目录列表，默认 `["blog"]`。首页、归档、分类、标签、热力图与上一篇/下一篇只收录这些目录下的页面；`wiki`、`resume` 及其他功能页仍会构建，只是不进入博客流。新增主内容流目录时，该目录的 `_index.md` 需写 `transparent = true`，其文章才会进入父级列表；页面需要完全退出列表、sitemap 与 feed 时可用 Zola 原生的 `hidden = true`（仍可直链访问）。
 - `avatar`：头像路径（`static/` 下）。
 - `site_motto`：品牌旁的标语。
+- `language_names`：语言切换器显示名，键为 Zola 语言代码；缺失时回退为代码本身。
+- `assets.version`：主题 CSS / JS 的缓存版本号（追加为 `?v=`）；修改静态资源后更新一次即可。
 - `footer.text`：页脚，支持 Markdown，可嵌入 HTML / 脚本；留空则不显示页脚文本行。
 - `footer.icp` / `footer.police` / `footer.moe`：备案信息，分别对应 ICP、公安、萌 ICP，留空不显示。
 
@@ -109,7 +116,6 @@ icon = "✍️"
 name_key = "menu_wiki"
 url = "/wiki/"
 icon = "📚"
-children_from = "wiki"   # 子项自动从 content/wiki 读取
 
 # 纯分组：不写 url，只展开 children
 [[extra.nav]]
@@ -136,11 +142,8 @@ menu_resume = "Resume"
 - 只写 `name`：直接显示；只写 `name_key`：经 `trans(key, lang=cur_lang)` 翻译，需在 `[translations]` 与各 `[languages.<code>.translations]` 中同时存在；两者都写时 `name` 优先。
 - `url` 使用不带语言前缀的路径（如 `/wiki/`），模板按 `cur_lang` 自动加前缀；`http(s)`、`mailto:`、`tel:`、`#` 原样输出。
 - `children` 支持一级子项，子项同样支持 `name` / `name_key` / `url` / `icon`。当前页面命中子项时，父级会自动高亮并展开。
-- `children_from = "wiki"`：该组的子项改为**从 `content/wiki/` 顶层项目自动生成**，新增 wiki 项目时不必再改菜单或加翻译。规则：
-  - 顺序取各项目 `_index.md` 的 `weight`（未写则排在其后）；
-  - 只列当前语言存在 `_index.<lang>.md` 的项目，所以英文菜单天然只出现已翻译的项目；
-  - 项目的 `_index.md` 里写 `[extra] nav = false` 可从菜单排除，`nav_title` 覆盖显示名，`nav_icon` 加图标；
-  - 同时写了 `children` 时以 `children_from` 为准。
+- Wiki 项目列表由 `/wiki/` 首页的项目卡片展示，不再自动生成导航子项；如需顶部/侧栏下拉，可在 `children` 中手动列出项目链接。
+- Wiki 文档页左侧的项目文章树由内容目录结构自动生成，与 `[[extra.nav]]` 无关；它只出现在 `wiki/doc.html` / `wiki/page.html` 页面。
 - 布局、配色、字体与语言切换器都在「设置」面板中（滑块图标）；语言切换器仅在 `[extra.features].i18n = true`（默认）**且**配置了 `config.languages` 时显示。单语言用户可直接 `i18n = false` + 全用 `name`，并删除 `[languages.en]` 与 `*.en.md`。
 
 ## 社交链接
@@ -222,7 +225,7 @@ lightbox_enable = true
 ```
 
 - `year_progress`：侧边栏年进度条。
-- `toc`：文章右侧目录（`##` 起）。
+- `toc`：右侧目录总开关（`##` 起）。文章页默认显示，可用单篇 `extra.toc = false` 关闭；Wiki 目录页（`wiki/doc.html`）默认显示；其他 section 需在 `_index.md` 中写 `[extra] toc = true`。
 - `code_line_numbers`：代码行号。
 - `show_reading_time`：标题下方阅读时间。
 - `i18n`：多语言切换器总开关，默认 `true`；`false` 则隐藏侧栏语言切换器（菜单 `name` / `name_key` 双模式均不受影响）。
@@ -378,7 +381,6 @@ menu_resume = "简历"
 menu_friends = "友链"
 menu_links = "工具集"
 toc_title = "目录"
-toc_on_this_page = "本页目录"
 article_expiry = "本文最后更新于 {date}，距今已有 {diff} 天（超过 {days} 天未更新），内容可能已过时，请注意甄别。"
 
 [languages.en]
@@ -398,7 +400,6 @@ menu_resume = "Resume"
 menu_friends = "Friends"
 menu_links = "Tools"
 toc_title = "On this page"
-toc_on_this_page = "On this page"
 article_expiry = "This article was last updated on {date} ({diff} days ago, over the {days}-day threshold). The content may be outdated, please verify the information."
 ```
 

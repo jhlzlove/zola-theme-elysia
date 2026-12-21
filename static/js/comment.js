@@ -74,42 +74,62 @@
       }
     }catch(e){}
   }
+  function attr(el, name, fallback){
+    var v = el && el.getAttribute('data-' + name);
+    return (v === null || v === undefined || v === '') ? fallback : v;
+  }
+  function jsonAttr(el, name, fallback){
+    var raw = el && el.getAttribute('data-' + name);
+    if(!raw) return fallback;
+    try{ return JSON.parse(raw); }catch(e){ return fallback; }
+  }
+  /* Comment backends are fetched by their own SDKs; only http(s) endpoints. */
+  function httpEndpoint(value){
+    try{
+      var u = new URL(value, location.href);
+      return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '';
+    }catch(e){ return ''; }
+  }
   function initArtalk(){
     var el = document.getElementById('artalk');
     if(!el) return;
-    if(!(window.Artalk && window.ARTALK_CONFIG)) return;
+    var server = httpEndpoint(attr(el, 'server', ''));
+    if(!(window.Artalk && server)) return;
     try{
-      var cfg = window.ARTALK_CONFIG;
       window.Artalk.init({
         el: '#artalk',
-        pageKey: cfg.pageKey || location.pathname,
+        pageKey: attr(el, 'page-key', location.pathname),
         pageTitle: document.title,
-        server: cfg.server,
-        site: cfg.site || document.title,
-        placeholder: cfg.placeholder || '',
-        noComment: cfg.noComment || '',
-        gravatar: { mirror: cfg.gravatarMirror || '' },
-        avatarURL: cfg.avatarMirror || ''
+        server: server,
+        site: attr(el, 'site', document.title),
+        placeholder: attr(el, 'placeholder', ''),
+        noComment: attr(el, 'no-comment', ''),
+        gravatar: { mirror: attr(el, 'gravatar-mirror', '') },
+        avatarURL: attr(el, 'avatar-mirror', '')
       });
     }catch(e){ console.error('Artalk init failed', e); }
   }
   function initWaline(){
     var el = document.getElementById('waline');
     if(!el) return;
-    var c = window.WALINE_CONFIG || {};
-    if(!c.serverURL) return;
+    var serverURL = httpEndpoint(attr(el, 'server-url', ''));
+    if(!serverURL) return;
+    var dark = attr(el, 'dark', 'auto');
+    if(dark !== 'auto' && dark !== 'light' && dark !== 'dark') dark = 'auto';
+    var login = attr(el, 'login', 'enable');
+    if(login !== 'enable' && login !== 'disable' && login !== 'force') login = 'enable';
     import('https://unpkg.com/@waline/client@v3/dist/waline.js').then(function(m){
       try{
         m.init({
           el: '#waline',
-          serverURL: c.serverURL,
-          lang: c.lang || 'zh-CN',
-          dark: c.dark === 'auto' ? 'html[data-theme="dark"]' : c.dark,
-          emoji: c.emoji,
-          meta: c.meta,
-          requiredMeta: c.requiredMeta,
-          login: c.login || 'enable',
-          placeholder: c.placeholder || undefined
+          serverURL: serverURL,
+          lang: attr(el, 'lang', 'zh-CN'),
+          dark: dark === 'auto' ? 'html[data-theme="dark"]' : dark,
+          emoji: jsonAttr(el, 'emoji', undefined),
+          meta: jsonAttr(el, 'meta', ['nick','mail','link']),
+          requiredMeta: jsonAttr(el, 'required-meta', ['nick','mail']),
+          login: login,
+          placeholder: attr(el, 'placeholder', '') || undefined
         });
       }catch(e){ console.error('Waline init failed', e); }
     }).catch(function(e){ console.error('Waline load failed', e); });

@@ -4,7 +4,7 @@
 
 {% block head %}
 <meta name="robots" content="noindex">
-{% if search_use_pagefind %}<link rel="stylesheet" href="{{ pf_ui_css | safe }}">{% endif %}
+{% if search_use_pagefind %}<link rel="stylesheet" href="{{ pf_ui_css }}">{% endif %}
 {% endblock head %}
 
 {% block content %}
@@ -12,14 +12,31 @@
   <h1>{{ trans(key="search_page_title", lang=cur_lang) }}</h1>
   {% if search_use_algolia %}
   <p>{{ trans(key="search_page_desc_algolia", lang=cur_lang) }}</p>
-  {% else %}
+  {% elif search_use_pagefind %}
   <p>{{ trans(key="search_page_desc_pagefind", lang=cur_lang) }}</p>
+  {% else %}
+  <p>{{ trans(key="search_disabled_desc", lang=cur_lang) }}</p>
   {% endif %}
 </div>
 
 {% if search_use_pagefind %}
+{% set pf_i18n = {
+  "placeholder": trans(key="search_placeholder", lang=cur_lang),
+  "clear_search": trans(key="search_ui_clear", lang=cur_lang),
+  "load_more": trans(key="search_ui_load_more", lang=cur_lang),
+  "search_label": trans(key="search", lang=cur_lang),
+  "filters_label": trans(key="search_ui_filters", lang=cur_lang),
+  "zero_results": trans(key="search_ui_zero", lang=cur_lang),
+  "many_results": trans(key="search_ui_many", lang=cur_lang),
+  "one_result": trans(key="search_ui_one", lang=cur_lang),
+  "alt_search": trans(key="search_ui_alt", lang=cur_lang),
+  "search_suggestion": trans(key="search_ui_suggestion", lang=cur_lang),
+  "searching": trans(key="search_ui_searching", lang=cur_lang)
+} %}
 <div class="search-page">
-  <div id="pagefind-search"></div>
+  <div id="pagefind-search"
+       data-bundle-path="{{ pf_dir_url }}"
+       data-i18n="{{ pf_i18n | json_encode() }}"></div>
 </div>
 
 <div class="notice" style="margin-top:18px">
@@ -27,9 +44,9 @@
 </div>
 {% elif search_use_algolia %}
 <div class="search-page" data-algolia-page
-  data-app-id="{{ config.extra.search.algolia.app_id | safe }}"
-  data-api-key="{{ config.extra.search.algolia.api_key | safe }}"
-  data-index-name="{{ config.extra.search.algolia.index_name | safe }}"
+  data-app-id="{{ config.extra.search.algolia.app_id }}"
+  data-api-key="{{ config.extra.search.algolia.api_key }}"
+  data-index-name="{{ config.extra.search.algolia.index_name }}"
   data-hits-per-page="{{ search_hits_page }}">
   <div class="search-page__wrap">
     {{ <icon name="search" class="search-page__icon"/> }}
@@ -38,7 +55,7 @@
   <div id="searchPageStats" class="search-page__stats" aria-live="polite"></div>
   <div id="searchPageResults" class="search__results" style="position:static;max-height:none;box-shadow:none;border:none;padding:0;background:transparent" role="listbox" aria-label="{{ trans(key="search_results", lang=cur_lang) }}"></div>
   {% if search_powered %}
-  <div class="search__powered" style="margin-top:12px">Search by <a href="https://www.algolia.com" target="_blank" rel="noopener">Algolia</a></div>
+  <div class="search__powered" style="margin-top:12px">{{ trans(key="search_powered_by", lang=cur_lang) }} <a href="https://www.algolia.com" target="_blank" rel="noopener">Algolia</a></div>
   {% endif %}
 </div>
 
@@ -48,13 +65,12 @@
 {% else %}
 <div class="notice">
   <p><strong>{{ trans(key="search_disabled_title", lang=cur_lang) }}</strong></p>
-  <p class="muted" style="font-size:0.8125rem"><code>[extra.search] provider</code> 为 <code>none</code>（或 <code>algolia</code> 但缺少 key），侧边栏与本站均不显示搜索框。本地搜索请在 <code>zola.toml</code> 中配置：</p>
+  <p class="muted" style="font-size:0.8125rem">{{ trans(key="search_disabled_desc", lang=cur_lang) }}</p>
   <pre style="background:var(--bg-muted);border:1px solid var(--border);padding:12px;border-radius:8px;overflow:auto;font-size:0.75rem"><code>[extra.search]
 enable = true
 provider = "pagefind"   # pagefind | algolia | none
 hits_per_page = 8
-placeholder = "search_placeholder"   # 翻译 key，见 [translations]</code></pre>
-  <p class="muted" style="font-size:0.8125rem">使用 <code>pagefind</code> 时，每次构建后运行 <code>pagefind_extended --site public</code> 生成索引（中文必须用 extended）；使用 <code>algolia</code> 时，需另行配置 <code>[extra.search.algolia]</code> 并将 <code>content</code> 推送至对应 index。</p>
+placeholder = "search_placeholder"</code></pre>
 </div>
 {% endif %}
 
@@ -65,10 +81,11 @@ placeholder = "search_placeholder"   # 翻译 key，见 [translations]</code></p
 
 {% block scripts %}
 {% if search_use_pagefind %}
-<script src="{{ pf_ui_js | safe }}"></script>
+<script src="{{ pf_ui_js }}"></script>
 <script>
 (function(){
-  var bundlePath = "{{ pf_dir_url | safe }}".replace(/\/+$/, "");
+  var host = document.getElementById('pagefind-search');
+  var bundlePath = ((host && host.getAttribute('data-bundle-path')) || '').replace(/\/+$/, "");
   var opts = {
     element: "#pagefind-search",
     bundlePath: bundlePath,
@@ -89,23 +106,20 @@ placeholder = "search_placeholder"   # 翻译 key，见 [translations]</code></p
       return result;
     }
   };
-  {% set pflang = lang | default(value=config.default_language) %}
-  {% if pflang == "zh" %}
-  opts.translations = {
-    placeholder: "搜索文章...",
-    clear_search: "清除",
-    load_more: "加载更多结果",
-    search_label: "站内搜索",
-    filters_label: "筛选",
-    zero_results: '没有找到 "[SEARCH_TERM]" 相关结果',
-    many_results: '找到 [COUNT] 条 "[SEARCH_TERM]" 相关结果',
-    one_result: '找到 [COUNT] 条 "[SEARCH_TERM]" 相关结果',
-    alt_search: '没有找到 "[SEARCH_TERM]"，改为显示 "[DIFFERENT_TERM]" 的结果',
-    search_suggestion: "试试搜索：",
-    searching: "正在搜索 [SEARCH_TERM]..."
-  };
-  {% endif %}
-  new PagefindUI(opts);
+  try { opts.translations = JSON.parse((host && host.getAttribute('data-i18n')) || '{}'); }
+  catch (e) { opts.translations = {}; }
+  if (typeof PagefindUI === 'undefined') {
+    if (host) {
+      var msg = (window.ELYSIA_I18N && window.ELYSIA_I18N.search_index_missing)
+        || 'The local search index is missing.';
+      var empty = document.createElement('div');
+      empty.className = 'search__empty';
+      empty.textContent = msg;
+      host.appendChild(empty);
+    }
+  } else {
+    new PagefindUI(opts);
+  }
   try {
     var q0 = new URLSearchParams(window.location.search).get("q");
     var inp = document.querySelector("#pagefind-search .pagefind-ui__search-input");

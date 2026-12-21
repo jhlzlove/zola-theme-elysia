@@ -927,11 +927,11 @@ page_template = "wiki/page.html"
 +++
 ```
 
-- 阅读单元的 `_index.md` 用 `wiki/doc.html`，其下文章自动使用 `wiki/page.html` 并显示左侧目录；Wiki 根目录用 `wiki/grid.html` 显示项目卡片网格。
+- 阅读单元的 `_index.md` 用 `wiki/doc.html`，其下文章自动使用 `wiki/page.html`；Wiki 页面共用普通站点侧栏，并在侧栏下方按当前项目生成文章树。文章树由内容目录结构推导（项目根为顶层目录下的第一级子目录），不写死 `content/wiki`，也不显示文章数量。Wiki 根目录用 `wiki/grid.html` 显示项目卡片网格，卡片只显示标题与摘要。
 - 章节文章使用 `weight` 排序（`sort_by = "weight"`）；博客文章只看 `date`。
 - 版式由文件位置与上述 `template` / `page_template` 决定，不要写 `extra.style`。
-- 侧栏子目录约定：子目录**不加 `title` → 平铺**，其文章（含更深层无 `title` 子目录的文章）直接展开在上一级列表，并统一排在分组之前；**加 `title` → 折叠分组**，统一下沉在平铺内容之后，计数自动统计整个子树（建议同时设 `template = "wiki/doc.html"`，让分组标题链接的目录首页正常渲染）。
-- **Wiki 章节不要设 `transparent = true`**：它会把子目录文章复制进祖先的 `.pages`，而目录本身仍留在 `.subsections`，侧栏会出现重复条目；平铺还是分组只取决于有没有 `title`。
+- 目录层级影响页面 URL、`wiki/grid.html` 的项目卡片和侧栏文章树；无标题的中间目录会平铺到上一级，有标题的目录显示为可折叠分组。
+- **Wiki 章节不要设 `transparent = true`**：它会把子目录文章复制进祖先的 `.pages`，导致卡片或列表重复。
 
 > [!NOTE]
 > Wiki 项目首页即 `_index.md` 是一个 Section，没有 `page.summary`，`<!-- more -->` 对它无效。
