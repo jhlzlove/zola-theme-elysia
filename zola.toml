@@ -58,6 +58,9 @@ version = "20261210"
 # ── Navigation — [[extra.nav]] ──────────────────────────────────────────────
 # A top-level item may have `children` (dropdown / collapsible group).
 # Omit `url` on an item to render a group-only toggle.
+# Set `is_wiki = true` on a site-path item to mark its target section as a
+# wiki root: direct subsections become projects with a dedicated sidebar
+# navigator, project switcher and breadcrumbs.
 # Labels use either `name` (literal) or `name_key` (translation key).
 # URLs stay language-agnostic; the nav components add the language prefix.
 [[extra.nav]]
@@ -75,6 +78,7 @@ children = [
 name_key = "menu_wiki"
 url = "/wiki/"
 icon = "📚"
+is_wiki = true
 
 [[extra.nav]]
 name_key = "menu_more"
@@ -113,30 +117,33 @@ text = "© 2026 主题 [Elysia](https://github.com/jhlzlove/zola-theme-elysia) �
 # ── Extra <head> links ──────────────────────────────────────────────────────
 # Example: { rel = "stylesheet", href = "https://example.com/font.css" }
 [extra.inject]
-head = []
+head = [
+    { rel = "stylesheet", href = "https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-web/style.css" },
+]
 
 # ── Style / palette / fonts ─────────────────────────────────────────────────
 # layout: "side" (default) or "top". Visitors can override it at runtime.
 # palette: "default" | "lime" | "orange" | "violet" | "custom"
-# fonts: switcher entries; `default_font` matches fonts[].id.
+# fonts: switcher presets; the first entry is the default. Fields: id (persisted
+# key), name (label), body_family and optional code_family are single font names
+# (not arrays); empty/omitted values inherit font_body_family / font_code_family.
 [extra.style]
 layout = "side"
 default_palette = "default"
-default_font = "wenkai"
 font_base_size = "16px"
 font_body_size = "1rem"
 font_code_size = "0.875rem"
-font_body_family = ["LXGW WenKai Screen", "Maple Mono NF CN", "Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"]
-font_code_family = ["JetBrains Mono", "Maple Mono NF CN", "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"]
+font_body_family = ["Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"]
+font_code_family = ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"]
 fonts = [
-  { id = "wenkai", name = "霞鹜文楷", family = ["LXGW WenKai Screen", "Maple Mono NF CN", "Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"], code_family = ["JetBrains Mono", "Maple Mono NF CN", "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"] },
-  { id = "sans", name = "系统黑体", family = ["Inter", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "PingFang SC", "Microsoft YaHei", "sans-serif"] },
-  { id = "serif", name = "宋体", family = ["Noto Serif SC", "Songti SC", "SimSun", "Georgia", "serif"] },
-  { id = "mono", name = "等宽", family = ["Maple Mono NF CN", "JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"], code_family = ["Maple Mono NF CN", "JetBrains Mono", "ui-monospace", "Menlo", "Consolas", "monospace"] },
+  { id = "wenkai", name = "霞鹜文楷", body_family = "LXGW WenKai Screen", code_family = "Maple Mono NF CN" },
+  { id = "sans", name = "系统黑体", body_family = "Inter" },
+  { id = "serif", name = "宋体", body_family = "Noto Serif SC" },
+  { id = "mono", name = "Maple Mono", body_family = "Maple Mono NF CN", code_family = "Maple Mono NF CN" },
 ]
 
 # ── Comments ────────────────────────────────────────────────────────────────
-# `provider` is the only switch: giscus | artalk | waline | none.
+# `enable` is the master switch; `provider` selects giscus | artalk | waline | none.
 # A page can override with extra.comment_enable = true/false.
 [extra.comments]
 enable = false
@@ -242,6 +249,7 @@ nav_menu = "菜单"
 primary_nav = "主导航"
 sidebar_label = "侧边栏"
 breadcrumb_label = "面包屑"
+wiki_all = "全部知识库"
 back_to_top = "返回顶部"
 social_links = "社交链接"
 search = "搜索"
@@ -280,7 +288,6 @@ friend_feed_not_configured = "暂未配置 feed 订阅"
 footer_filing_label = "网站备案信息"
 
 settings = "设置"
-sidebar_footer_hint = "主题与偏好"
 settings_layout = "布局"
 layout_side = "侧栏"
 layout_top = "顶部"
@@ -383,6 +390,7 @@ nav_menu = "Menu"
 primary_nav = "Primary"
 sidebar_label = "Sidebar"
 breadcrumb_label = "Breadcrumb"
+wiki_all = "All knowledge"
 back_to_top = "Back to top"
 social_links = "Social links"
 search = "Search"
@@ -421,7 +429,6 @@ friend_feed_not_configured = "No feed configured"
 footer_filing_label = "Site registration"
 
 settings = "Settings"
-sidebar_footer_hint = "Theme & preferences"
 settings_layout = "Layout"
 layout_side = "Sidebar"
 layout_top = "Top bar"

@@ -76,6 +76,86 @@
   {%- endif -%}
 {%- endif -%}
 
+{# ── Wiki context — driven by `is_wiki = true` on an [[extra.nav]] item. ──
+   The marked nav target is the wiki root; its direct titled subsections are
+   projects. Everything under a project gets the dedicated wiki sidebar
+   (project switcher + project tree) while the right rail stays the page TOC. #}
+{%- set_global wiki_on = false -%}
+{%- set_global wiki_nav_url = "" -%}
+{%- set_global wiki_root_label = "" -%}
+{%- set _cp = current_path | default(value="") -%}
+{%- set _cp_norm = _cp | regex_replace(pattern="/+$", rep="") -%}
+{%- for _nav in config.extra.nav | default(value=[]) -%}
+  {%- if not wiki_on and _nav.is_wiki | default(value=false) and _nav.url is defined and _nav.url != "" -%}
+    {%- set _wp_raw = <nav_path url={_nav.url} cur_lang={cur_lang} default_lang={config.default_language}/> -%}
+    {%- set _wp = _wp_raw | regex_replace(pattern="/+$", rep="") -%}
+    {%- if _wp != "" and (_cp_norm == _wp or _cp_norm is starting_with(pat=_wp ~ "/")) -%}
+      {%- set_global wiki_on = true -%}
+      {%- set_global wiki_nav_url = _nav.url -%}
+      {%- if _nav.name is defined and _nav.name != "" -%}
+        {%- set_global wiki_root_label = _nav.name -%}
+      {%- elif _nav.name_key is defined and _nav.name_key != "" -%}
+        {%- set_global wiki_root_label = trans(key=_nav.name_key, lang=cur_lang) -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- if not wiki_on and _nav.children is defined -%}
+    {%- for _child in _nav.children -%}
+      {%- if not wiki_on and _child.is_wiki | default(value=false) and _child.url is defined and _child.url != "" -%}
+        {%- set _wp_raw = <nav_path url={_child.url} cur_lang={cur_lang} default_lang={config.default_language}/> -%}
+        {%- set _wp = _wp_raw | regex_replace(pattern="/+$", rep="") -%}
+        {%- if _wp != "" and (_cp_norm == _wp or _cp_norm is starting_with(pat=_wp ~ "/")) -%}
+          {%- set_global wiki_on = true -%}
+          {%- set_global wiki_nav_url = _child.url -%}
+          {%- if _child.name is defined and _child.name != "" -%}
+            {%- set_global wiki_root_label = _child.name -%}
+          {%- elif _child.name_key is defined and _child.name_key != "" -%}
+            {%- set_global wiki_root_label = trans(key=_child.name_key, lang=cur_lang) -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- set_global wiki_root_rel = "" -%}
+{%- set_global wiki_root_path = "" -%}
+{%- set_global wiki_root_section = false -%}
+{%- set_global wiki_rel = "" -%}
+{%- set_global wiki_current_permalink = "" -%}
+{%- set_global wiki_project_on = false -%}
+{%- set_global wiki_project_path = "" -%}
+{%- set_global wiki_project_section = false -%}
+{%- if page is defined and page.relative_path is defined -%}
+  {%- set_global wiki_rel = page.relative_path -%}
+  {%- if page.permalink is defined -%}{%- set_global wiki_current_permalink = page.permalink -%}{%- endif -%}
+{%- elif section is defined and section.relative_path is defined -%}
+  {%- set_global wiki_rel = section.relative_path -%}
+  {%- if section.permalink is defined -%}{%- set_global wiki_current_permalink = section.permalink -%}{%- endif -%}
+{%- endif -%}
+{%- if wiki_on and wiki_nav_url != "" -%}
+  {%- set_global wiki_root_rel = wiki_nav_url | regex_replace(pattern="^/+", rep="") | regex_replace(pattern="/+$", rep="") -%}
+  {%- if wiki_root_rel != "" -%}
+    {%- set_global wiki_root_path = wiki_root_rel ~ "/_index.md" -%}
+    {%- set _wroot = get_section(path=wiki_root_path, lang=cur_lang, allow_missing=true) -%}
+    {%- if _wroot -%}{%- set_global wiki_root_section = _wroot -%}{%- endif -%}
+    {%- if wiki_rel != "" -%}
+      {%- set _wprefix = wiki_root_rel ~ "/" -%}
+      {%- if wiki_rel is starting_with(pat=_wprefix) -%}
+        {%- set _wtail = wiki_rel | replace(from=_wprefix, to="") -%}
+        {%- set _wparts = _wtail | split(pat="/") -%}
+        {%- if _wparts | length > 1 -%}
+          {%- set_global wiki_project_path = wiki_root_rel ~ "/" ~ _wparts[0] ~ "/_index.md" -%}
+          {%- set _wproj = get_section(path=wiki_project_path, lang=cur_lang, allow_missing=true) -%}
+          {%- if _wproj -%}
+            {%- set_global wiki_project_section = _wproj -%}
+            {%- set_global wiki_project_on = true -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endif -%}
+
 {# Article outline. Pages opt in by default; sections opt in via extra.toc. #}
 {%- set_global toc = [] -%}
 {%- if page is defined and page.toc is defined -%}
@@ -132,7 +212,7 @@
   {%- endif -%}
 {%- endif -%}
 <!DOCTYPE html>
-<html lang="{{ cur_lang }}" data-theme="light" data-layout="{{ site_layout }}" data-palette="{{ default_palette }}" data-code-line-numbers="{{ code_line_numbers }}" data-i18n-theme-dark="{{ trans(key="theme_to_dark", lang=cur_lang) }}" data-i18n-theme-light="{{ trans(key="theme_to_light", lang=cur_lang) }}" data-i18n-copy-code="{{ trans(key="copy_code", lang=cur_lang) }}" data-i18n-copied-code="{{ trans(key="copied_code", lang=cur_lang) }}" data-i18n-year-progress="{{ trans(key="year_progress", lang=cur_lang) }}" data-i18n-load-all-done="{{ trans(key="load_all_done", lang=cur_lang) }}" data-i18n-audio-play="{{ trans(key="audio_play", lang=cur_lang) }}" data-i18n-audio-pause="{{ trans(key="audio_pause", lang=cur_lang) }}" data-i18n-audio-expand="{{ trans(key="audio_expand", lang=cur_lang) }}" data-i18n-audio-collapse="{{ trans(key="audio_collapse", lang=cur_lang) }}" data-elysia-fonts="{% if config.extra.style is defined and config.extra.style.fonts is defined %}{{ config.extra.style.fonts | json_encode() }}{% else %}{}{% endif %}" data-elysia-default-font="{% if config.extra.style is defined and config.extra.style.default_font is defined %}{{ config.extra.style.default_font }}{% endif %}">
+<html lang="{{ cur_lang }}" data-theme="light" data-layout="{{ site_layout }}" data-palette="{{ default_palette }}" data-code-line-numbers="{{ code_line_numbers }}" data-i18n-theme-dark="{{ trans(key="theme_to_dark", lang=cur_lang) }}" data-i18n-theme-light="{{ trans(key="theme_to_light", lang=cur_lang) }}" data-i18n-copy-code="{{ trans(key="copy_code", lang=cur_lang) }}" data-i18n-copied-code="{{ trans(key="copied_code", lang=cur_lang) }}" data-i18n-year-progress="{{ trans(key="year_progress", lang=cur_lang) }}" data-i18n-load-all-done="{{ trans(key="load_all_done", lang=cur_lang) }}" data-i18n-audio-play="{{ trans(key="audio_play", lang=cur_lang) }}" data-i18n-audio-pause="{{ trans(key="audio_pause", lang=cur_lang) }}" data-i18n-audio-expand="{{ trans(key="audio_expand", lang=cur_lang) }}" data-i18n-audio-collapse="{{ trans(key="audio_collapse", lang=cur_lang) }}" data-elysia-fonts="{% if config.extra.style is defined and config.extra.style.fonts is defined %}{{ config.extra.style.fonts | json_encode() }}{% else %}[]{% endif %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -149,20 +229,30 @@
 <body>
 <a class="skip-link" href="#main">{{ trans(key="skip_to_content", lang=cur_lang) }}</a>
 
-{% include "partials/site-header.html" %}
+{% include "partials/header.html" %}
 {% include "partials/search-overlay.html" %}
 
 <div class="shell">
   <aside class="sidebar is-collapsed" id="sidebar" aria-label="{{ trans(key="sidebar_label", lang=cur_lang) }}">
     <div class="sidebar__panel" id="sidebarPanel">
-      <div class="sidebar__scroll">
+      <div class="sidebar__top">
         <div class="sidebar__head">
           {% set brand_class = "brand" %}
-          {% include "partials/site-brand.html" %}
+          {% include "partials/brand.html" %}
           {% block sidebar_top %}{% endblock sidebar_top %}
         </div>
+        {% if wiki_project_on %}
+        {% include "partials/wiki-switcher.html" %}
+        {% else %}
         {% include "partials/sidebar-nav.html" %}
+        {% endif %}
+      </div>
+      <div class="sidebar__scroll">
+        {% if wiki_project_on %}
+        {% include "partials/wiki-tree.html" %}
+        {% else %}
         {% block sidebar %}{% endblock sidebar %}
+        {% endif %}
       </div>
       {% include "partials/sidebar-footer.html" %}
     </div>
@@ -172,7 +262,7 @@
   <main class="main" id="main">
     <div class="main__inner">
       {% block content %}{% endblock content %}
-      {% include "partials/site-footer.html" %}
+      {% include "partials/footer.html" %}
     </div>
   </main>
 
@@ -197,7 +287,7 @@
 </div>
 {% endif %}
 
-{% include "partials/site-scripts.html" %}
+{% include "partials/scripts.html" %}
 {% block scripts %}{% endblock scripts %}
 </body>
 </html>

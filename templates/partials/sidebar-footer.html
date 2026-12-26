@@ -1,14 +1,12 @@
 {# ############################################################################
-   # Shared: sidebar footer — socials + search trigger, year progress,
+   # Shared: sidebar footer — socials, year progress, search trigger,
    # theme/settings controls
    # Context: cur_lang, search_* globals (base <head>)
    ############################################################################ #}
 <div class="sidebar__footer">
-  {# Social links and the search trigger share one row; search sits on the right. #}
   <div class="sidebar__meta">
     {% set socials_class = "socials" %}
-    {% include "partials/site-socials.html" %}
-    {% include "partials/site-search.html" %}
+    {% include "partials/socials.html" %}
   </div>
 
   {% if year_progress_on %}
@@ -19,7 +17,7 @@
   {% endif %}
 
   <div class="footer__actions">
-    <span class="footer__hint">{{ trans(key="sidebar_footer_hint", lang=cur_lang) }}</span>
-    {% include "partials/site-controls.html" %}
+    {% include "partials/search.html" %}
+    {% include "partials/controls.html" %}
   </div>
 </div>

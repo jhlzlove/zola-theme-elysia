@@ -555,7 +555,7 @@ developer:
 - `feed`：可空，订阅地址；构建期不抓取，访客进页面后由 `friends.js` 自动抓取最近 3 篇文章展示在卡片右侧。
   缺失、为空或非字符串显示"暂未配置 feed 订阅"且排序靠后；地址无效、抓取失败或对方不允许跨域时显示"订阅暂不可用"，不影响构建。
 - 抓取到的文章标题过长时以省略号截断，鼠标悬浮条目显示完整标题。
-- 卡片不再显示网站链接地址；顶层键为分组名，可用 `group` 参数只渲染某一组。
+- 卡片显示标题、描述与图标，不显示原始网站链接地址；顶层键为分组名，可用 `group` 参数只渲染某一组。
 
 组件参数：
 
@@ -890,18 +890,18 @@ some text
 
 ## Wiki 章节
 
-Wiki 根目录（`/wiki/` 项目导航）与子目录（阅读单元）使用不同的模板，不要混用：
+Wiki 根目录与项目由内容目录和导航标记共同决定：在指向 Wiki 根目录的 `[[extra.nav]]` 项上设置 `is_wiki = true`，根目录下的直接子目录自动成为项目。根目录路径可任意，下例使用 `content/docs/`（导航 `/docs/`）：
 
 ```text
-content/wiki/
+content/docs/
 ├── _index.md          # Wiki 首页：template = "wiki/grid.html"，page_template = "wiki/page.html"
 └── my-guide/
-    ├── _index.md      # 阅读单元首页：template = "wiki/doc.html"，page_template = "wiki/page.html"
+    ├── _index.md      # 项目首页：template = "wiki/doc.html"，page_template = "wiki/page.html"
     ├── 01-start.md
     └── 02-config.md
 ```
 
-`content/wiki/_index.md`：
+`content/docs/_index.md`：
 
 ```toml
 +++
@@ -914,7 +914,7 @@ transparent = false
 +++
 ```
 
-`content/wiki/my-guide/_index.md`：
+`content/docs/my-guide/_index.md`：
 
 ```toml
 +++
@@ -927,15 +927,19 @@ page_template = "wiki/page.html"
 +++
 ```
 
-- 阅读单元的 `_index.md` 用 `wiki/doc.html`，其下文章自动使用 `wiki/page.html`；Wiki 页面共用普通站点侧栏，并在侧栏下方按当前项目生成文章树。文章树由内容目录结构推导（项目根为顶层目录下的第一级子目录），不写死 `content/wiki`，也不显示文章数量。Wiki 根目录用 `wiki/grid.html` 显示项目卡片网格，卡片只显示标题与摘要。
+- 根目录的 `_index.md` 使用 `wiki/grid.html`，以双列卡片网格展示直接子目录（项目）与直接页面；卡片显示标题与摘要（最多 80 字符）。项目卡片优先使用目录的 `description`，没有时截断正文；直接页面卡片优先使用文章摘要或 `description`，加密文章不显示摘要。
+- 项目首页 `_index.md` 使用 `wiki/doc.html`，其下文章自动使用 `wiki/page.html`。进入项目及其下级页面后，侧栏切换为专属 Wiki 导航：顶部是返回根目录按钮与项目切换器（点击项目标题或箭头都会展开，列出所有项目与「全部知识库」），下方是由内容目录自动生成的项目文章树；Wiki 根目录本身保留普通站点侧栏。
+- 项目文章树中，带标题的子目录显示为可折叠分组（仅当前所在分支展开），无标题的中间目录平铺到上一级；条目序号由样式按顺序自动生成，标题开头的 `01 · ` 等手写序号会被隐藏，树不显示文章数量。
+- 项目首页与文章页标题上方显示面包屑（Wiki 根目录 › 项目 › 分组 › 当前页面或栏目），由内容路径自动推导。
+- Wiki 页面的右侧目录：文章页默认显示，单篇可用 `[extra] toc = false` 关闭；项目首页（`wiki/doc.html`）默认显示，可用 `[extra] toc = false` 关闭；全局由 `[extra.features].toc` 控制。
 - 章节文章使用 `weight` 排序（`sort_by = "weight"`）；博客文章只看 `date`。
-- 版式由文件位置与上述 `template` / `page_template` 决定，不要写 `extra.style`。
-- 目录层级影响页面 URL、`wiki/grid.html` 的项目卡片和侧栏文章树；无标题的中间目录会平铺到上一级，有标题的目录显示为可折叠分组。
+- 版式由文件位置、`_index.md` 的 `template` / `page_template` 与导航项的 `is_wiki = true` 决定，不要写 `extra.style`。
 - **Wiki 章节不要设 `transparent = true`**：它会把子目录文章复制进祖先的 `.pages`，导致卡片或列表重复。
+- Wiki 组件类名固定：`.wiki-grid` / `.wiki-card`（卡片网格）、`.wiki-switcher`（项目切换器）、`.wiki-tree`（项目文章树）、`.breadcrumbs`（面包屑），可在 `static/css/custom.css` 中覆盖。
 
 > [!NOTE]
 > Wiki 项目首页即 `_index.md` 是一个 Section，没有 `page.summary`，`<!-- more -->` 对它无效。
-> 如需在 Wiki 列表中正常显示摘要，必须在 Front Matter 写 `description`；不写则回退为正文截断（会把正文一起显示）。
+> 如需在 Wiki 列表中正常显示摘要，必须在 Front Matter 写 `description`；不写则回退为正文截断（最多 80 字符，会把正文一起显示）。
 
 ## 自定义样式
 

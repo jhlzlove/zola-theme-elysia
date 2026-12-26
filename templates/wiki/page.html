@@ -1,12 +1,9 @@
 {# ############################################################################
-   # Wiki article layout: shared article shell. The sidebar keeps the normal
-   # site navigation and adds the current project's article tree below it.
+   # Wiki article layout: shared article shell. base.html renders the
+   # dedicated wiki sidebar (project switcher + tree) from the `is_wiki` nav
+   # root; the right rail holds the page TOC.
    ############################################################################ #}
 {% extends "base.html" %}
-
-{% block sidebar %}
-{% include "partials/section-tree.html" %}
-{% endblock sidebar %}
 
 {% block content %}
 {% set article_kind = "wiki" %}

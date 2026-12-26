@@ -52,11 +52,11 @@ content/
 ├── blog/
 │   ├── _index.md             # Blog section
 │   └── first-post.md         # A post
-├── wiki/
+├── hahaha/
 │   ├── _index.md             # Wiki home
 │   └── guide/
-│       ├── _index.md         # A Wiki section
-│       └── 01-intro.md       # A page in that section
+│       ├── _index.md         # A Wiki project
+│       └── 01-intro.md       # A page in that project
 ├── resume.md                 # Resume page
 ├── archive/_index.md         # Archive
 ├── categories/_index.md      # Categories
@@ -77,12 +77,12 @@ Even when hidden from the parent, Zola still compiles these pages and they are r
 
 ## Blog vs Wiki
 
-Blog posts usually live under `content/blog/` and are collected by the home page and archive. Wiki fits tutorials, manuals, and continuously maintained docs — place pages in a subdirectory of `content/wiki/` and pick the Wiki layout via `template` / `page_template` in `_index.md`.
+Blog posts usually live under `content/blog/` and are collected by the home page and archive. Wiki fits tutorials, manuals, and continuously maintained docs: the Wiki root can live in any content directory marked with `is_wiki = true` on the matching `[[extra.nav]]` item, and its direct subdirectories automatically become projects (this repository uses `content/hahaha/` with the `/hahaha/` nav item).
 
-The page type is mainly determined by file location and template:
+The page type is mainly determined by file location, templates, and the navigation marker:
 
 - Regular posts use `page.html`.
-- Wiki posts use `wiki/page.html` (set via `page_template`); the sidebar keeps the site navigation and adds the current project's article tree below it. The Wiki root and project homepages use `wiki/grid.html` and `wiki/doc.html` respectively.
+- Wiki posts use `wiki/page.html` (set via `page_template`); inside a project the sidebar becomes dedicated Wiki navigation with a back-to-root button and project switcher at the top (listing all projects plus "All knowledge"), a project tree below, and breadcrumbs above the title. The Wiki root itself keeps the regular site sidebar. The root and project homepages use `wiki/grid.html` and `wiki/doc.html` respectively.
 - The resume uses `template = "resume.html"` and is excluded from blog previous/next navigation.
 
 ## No cover images
@@ -135,9 +135,9 @@ description: "If you like writing summaries in front matter, Zola supports it"
 
 ## Wiki
 
-`content/wiki/` is the Wiki root, whose `_index.md` needs the following:
+`content/hahaha/` is the Wiki root in this repository. Its `_index.md` needs the following:
 
-```toml,name=content/wiki/_index.md,hl_lines=3-6
+```toml,name=content/hahaha/_index.md,hl_lines=3-6
 title = "Wiki"
 description = "Knowledge base · docs-style layout"
 sort_by = "date"
@@ -149,7 +149,17 @@ transparent = false
 > [!note]
 > The highlighted lines 3–6 are the point. Create this file once and leave it alone afterwards.
 
-Each directory under the Wiki root is a project — create directories and write their content following this site's structure.
+Also mark the matching `[[extra.nav]]` item in `zola.toml` with `is_wiki = true`:
+
+```toml
+[[extra.nav]]
+name_key = "menu_wiki"
+url = "/hahaha/"
+icon = "📚"
+is_wiki = true
+```
+
+Each direct subdirectory under the Wiki root is a project — its `_index.md` uses `template = "wiki/doc.html"` and `page_template = "wiki/page.html"`. Create directories and write their content following this site's structure.
 
 Wiki front matter should include:
 
@@ -201,6 +211,6 @@ This theme "copies homework" from the layouts and features of the following open
 
 See the full guide:
 
-{{ <link href="/wiki/guide" title="Elysia Guide" icon="/avatar.svg" desc="Elysia user guide"/> }}
+{{ <link href="/en/hahaha/guide/" title="Elysia Guide" icon="/avatar.svg" desc="Elysia user guide"/> }}
 
 You can also explore this project's source structure to learn from it.

@@ -50,7 +50,7 @@ jobs:
       - name: Build Pagefind index
         run: |
           wget -O pagefind.tar.gz \
-            https://github.com/Pagefind/pagefind/releases/download/v1.5.2/pagefind_extended-v1.5.2-x86_64-unknown-linux-musl.tar.gz
+            https://github.com/Pagefind/pagefind/releases/download/v1.6.0/pagefind_extended-v1.6.0-x86_64-unknown-linux-musl.tar.gz
           tar -xzf pagefind.tar.gz
           ./pagefind_extended --site public
 
@@ -159,7 +159,7 @@ zola build
 
 - 构建命令包含建索引是因为默认 `provider = "pagefind"`；若改为 `provider = "none"`，构建命令只需 `zola build`。
 - 启用加密时同样遵守“先加密再建索引”的顺序。
-- 如果平台没有预装 Zola，请指定 `ZOLA_VERSION=0.23.4` 或使用对应的 Zola 构建镜像。
+- 如果平台没有预装 Zola，请指定 `ZOLA_VERSION=0.23.6` 或使用对应的 Zola 构建镜像。
 
 ## 自定义域名
 

@@ -1,13 +1,9 @@
 {# ############################################################################
    # Wiki project document (a section `_index.md` rendered as an article).
-   # The sidebar keeps the normal site navigation and adds the current
-   # project's article tree below it; the right rail holds the page TOC.
+   # base.html renders the dedicated wiki sidebar (project switcher + tree)
+   # from the `is_wiki` nav root; the right rail holds the page TOC.
    ############################################################################ #}
 {% extends "base.html" %}
-
-{% block sidebar %}
-{% include "partials/section-tree.html" %}
-{% endblock sidebar %}
 
 {% block content %}
 {# Wiki section pages are documentation: show the outline by default. A section
@@ -17,6 +13,7 @@
   <div class="content-area__primary">
     <article class="article">
       <header class="article__header" data-pagefind-body>
+        {% include "partials/wiki-breadcrumbs.html" %}
         <h1 class="article__title">{{ section.title }}</h1>
         {% if section.description %}
         <div class="article__meta"><span style="color:var(--muted)">{{ section.description }}</span></div>

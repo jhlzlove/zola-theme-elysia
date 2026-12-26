@@ -3,8 +3,8 @@
  * The dedicated search page uses Pagefind's own UI instead (see search.html).
  * Result URLs are rebased onto the deployment subpath (e.g. /repo/) when needed.
  *
- * Interaction code (sidebar dropdown, overlay, keyboard, a11y) lives in
- * search-core.js; this file only knows how to query Pagefind and render hits.
+ * Interaction code (overlay, keyboard, a11y) lives in search-core.js; this file
+ * only knows how to query Pagefind and render hits.
  */
 import { qs, escapeHtml, bindOverlay, i18n, format } from './search-core.js';
 
@@ -19,7 +19,7 @@ function basePathOf(siteRoot) {
   }
 }
 
-/* Pagefind records root-absolute URLs (/wiki/...); rebase them under a subpath deploy. */
+/* Pagefind records root-absolute URLs (e.g. /docs/...); rebase them under a subpath deploy. */
 function fixUrl(url, basePath) {
   if (!url) return '#';
   if (/^(https?:)?\/\//i.test(url) || url.charAt(0) === '#') return url;

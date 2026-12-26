@@ -8,9 +8,8 @@
 <script>
 (function(){
   var root = document.documentElement;
-  try { window.ELYSIA_FONTS = JSON.parse(root.getAttribute('data-elysia-fonts') || '{}'); }
-  catch (e) { window.ELYSIA_FONTS = {}; }
-  window.ELYSIA_DEFAULT_FONT = root.getAttribute('data-elysia-default-font') || '';
+  try { window.ELYSIA_FONTS = JSON.parse(root.getAttribute('data-elysia-fonts') || '[]'); }
+  catch (e) { window.ELYSIA_FONTS = []; }
   try {
   var l=localStorage.getItem('elysia-layout');
   if(l==='side'||l==='top') document.documentElement.setAttribute('data-layout',l);
@@ -31,15 +30,13 @@
     cs.setProperty('--accent-soft','color-mix(in srgb, '+ca+' 14%, var(--bg))');
     cs.setProperty('--accent-ring','rgba('+cr+','+cg+','+cb+',.2)');
   }
-  var fonts=window.ELYSIA_FONTS||{}, id=localStorage.getItem('elysia-font')||window.ELYSIA_DEFAULT_FONT, f=null;
-  if(Array.isArray(fonts)){
-    for(var i=0;i<fonts.length;i++){ if(fonts[i] && fonts[i].id===id){ f=fonts[i]; break; } }
-  } else {
-    f=id&&fonts[id];
-  }
+  var fonts=Array.isArray(window.ELYSIA_FONTS)?window.ELYSIA_FONTS:[], saved=localStorage.getItem('elysia-font'), f=null;
+  for(var i=0;i<fonts.length;i++){ if(fonts[i] && fonts[i].id===saved){ f=fonts[i]; break; } }
+  if(!f) f=fonts[0]||null;
   if(f){
-    if(f.family) document.documentElement.style.setProperty('--font-body', Array.isArray(f.family)?f.family.join(', '):f.family);
-    if(f.code_family) document.documentElement.style.setProperty('--font-code', Array.isArray(f.code_family)?f.code_family.join(', '):f.code_family);
+    var fs=document.documentElement.style;
+    if(f.body_family) fs.setProperty('--font-body', f.body_family);
+    if(f.code_family) fs.setProperty('--font-code', f.code_family);
   }
 }catch(e){}})();
 </script>

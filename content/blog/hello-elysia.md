@@ -54,11 +54,11 @@ content/
 ├── blog/
 │   ├── _index.md             # 博客入口
 │   └── first-post.md         # 文章
-├── wiki/
+├── hahaha/
 │   ├── _index.md             # Wiki 首页
 │   └── guide/
-│       ├── _index.md         # 一个 Wiki 目录
-│       └── 01-intro.md       # 目录中的文章
+│       ├── _index.md         # 一个 Wiki 项目
+│       └── 01-intro.md       # 项目中的文章
 ├── resume.md                 # 简历页
 ├── archive/_index.md         # 归档页
 ├── categories/_index.md      # 分类页
@@ -79,12 +79,12 @@ content 目录中有子目录嵌套时，子目录想要在父级列表中显示
 
 ## 博客与 Wiki 的区别
 
-博客文章通常放在 `content/blog/` 下，由首页和归档聚合。Wiki 更适合教程、手册和持续维护的文档，放在 `content/wiki/` 的子目录中，并通过 `_index.md` 的 `template` / `page_template` 选择 Wiki 布局即可。
+博客文章通常放在 `content/blog/` 下，由首页和归档聚合。Wiki 更适合教程、手册和持续维护的文档：Wiki 根目录可以放在任意内容目录，并在指向它的 `[[extra.nav]]` 项上设置 `is_wiki = true`；其直接子目录自动成为项目（本仓库当前为 `content/hahaha/`，对应导航 `/hahaha/`）。
 
-文章所属类型主要由文件位置和模板决定：
+文章所属类型主要由文件位置、模板与导航标记决定：
 
 - 普通文章使用 `page.html`。
-- Wiki 文章使用 `wiki/page.html`（由 `page_template` 指定），侧栏保留站点导航，并在下方按当前项目生成文章树；Wiki 根目录和项目首页分别使用 `wiki/grid.html`、`wiki/doc.html`。
+- Wiki 文章使用 `wiki/page.html`（由 `page_template` 指定）；进入项目后侧栏切换为专属 Wiki 导航：顶部为返回根目录按钮与项目切换器（列出所有项目与「全部知识库」），下方按当前项目生成文章树，标题上方显示面包屑；Wiki 根目录本身保留普通站点侧栏。根目录和项目首页分别使用 `wiki/grid.html`、`wiki/doc.html`。
 - 简历使用 `template = "resume.html"`，不参与博客的上一篇/下一篇列表。
 
 ## 本主题不支持封面图
@@ -137,9 +137,9 @@ description: "如果你喜欢使用在 front matter 中编写摘要，zola 也�
 
 ## wiki
 
-`content/wiki/` 是 wiki 的目录，wiki 根目录的 `_index.md` 需要有以下内容：
+`content/hahaha/` 是当前仓库的 Wiki 根目录，根目录的 `_index.md` 需要有以下内容：
 
-```toml,name=content/wiki/_index.md,hl_lines=3-6
+```toml,name=content/hahaha/_index.md,hl_lines=3-6
 title = "Wiki"
 description = "知识库 · 文档式布局"
 sort_by = "date"
@@ -151,7 +151,17 @@ transparent = false
 > [!note]
 > 重点是高亮的 3 ~ 6 行内容。此文件创建写入一次，之后保留此文件无需改动。
 
-wiki 根目录中的每一个目录相当于一个项目，创建文件目录，仿照此站点结构的信息编写即可。
+同时在 `zola.toml` 的 `[[extra.nav]]` 中让指向该目录的菜单项带上 `is_wiki = true`：
+
+```toml
+[[extra.nav]]
+name_key = "menu_wiki"
+url = "/hahaha/"
+icon = "📚"
+is_wiki = true
+```
+
+wiki 根目录中的每一个直接子目录相当于一个项目，项目 `_index.md` 使用 `template = "wiki/doc.html"` 与 `page_template = "wiki/page.html"`，创建文件目录后仿照此站点结构编写即可。
 
 wiki 文章的 front matter 推荐包含以下内容：
 
@@ -201,6 +211,6 @@ wiki 相关文章自成一派，其中文章的 categories、tags 不会出现�
 
 使用说明详见：
 
-{{ <link href="/wiki/guide" title="Elysia 完全指南" icon="/avatar.svg" desc="Elysia 的使用说明指南"/> }}
+{{ <link href="/hahaha/guide/" title="Elysia 完全指南" icon="/avatar.svg" desc="Elysia 的使用说明指南"/> }}
 
 你也可以直接查看本项目的源码结构学习。

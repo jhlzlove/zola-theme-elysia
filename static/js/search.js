@@ -1,8 +1,8 @@
 /* Elysia Algolia search — provider for search-core.js.
  * Loaded as an ES module when [extra.search] provider = "algolia" and
- * algoliasearch is configured. The sidebar dropdown and the header overlay are
- * wired by search-core.js; this file only queries Algolia and renders hits,
- * plus the dedicated search page (search.html) which has no Pagefind equivalent.
+ * algoliasearch is configured. The search overlay is wired by search-core.js;
+ * this file only queries Algolia and renders hits, plus the dedicated search
+ * page (search.html).
  */
 import { qs, escapeHtml, debounce, bindOverlay, i18n, format } from './search-core.js';
 

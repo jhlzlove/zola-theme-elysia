@@ -218,33 +218,35 @@ export function initLayout() {
   });
 }
 
-function fontMap() {
-  const raw = window.ELYSIA_FONTS || {};
-  if (!Array.isArray(raw)) return raw;
-  const map = {};
-  raw.forEach(f => { if (f && f.id) map[f.id] = f; });
-  return map;
+function fontList() {
+  const raw = window.ELYSIA_FONTS;
+  return Array.isArray(raw) ? raw.filter(f => f && f.id) : [];
+}
+
+function setFontVar(prop, value) {
+  if (value) html.style.setProperty(prop, value);
+  else html.style.removeProperty(prop);
 }
 
 function applyFont(id, persist) {
-  const fonts = fontMap();
-  const f = fonts[id];
+  const f = fontList().find(item => item.id === id);
   if (!f) return;
-  if (f.family) html.style.setProperty('--font-body', Array.isArray(f.family) ? f.family.join(', ') : f.family);
-  if (f.code_family) html.style.setProperty('--font-code', Array.isArray(f.code_family) ? f.code_family.join(', ') : f.code_family);
+  setFontVar('--font-body', f.body_family);
+  setFontVar('--font-code', f.code_family);
   if (persist) try { localStorage.setItem(LS_FONT, id); } catch (_) {}
   document.querySelectorAll('.js-font-select').forEach(sel => { if (sel.value !== id) sel.value = id; });
 }
 
 export function initFont() {
-  const fonts = fontMap();
-  if (!Object.keys(fonts).length) return;
+  const fonts = fontList();
+  if (!fonts.length) return;
   let saved = null;
   try { saved = localStorage.getItem(LS_FONT); } catch (_) {}
-  const initial = (saved && fonts[saved]) ? saved : (window.ELYSIA_DEFAULT_FONT || '');
-  if (initial && fonts[initial]) applyFont(initial, false);
+  const f = fonts.find(item => item.id === saved) || fonts[0];
+  if (saved !== null && saved !== f.id) try { localStorage.removeItem(LS_FONT); } catch (_) {}
+  applyFont(f.id, false);
   document.querySelectorAll('.js-font-select').forEach(sel => {
-    if (initial && fonts[initial]) sel.value = initial;
+    if (sel.value !== f.id) sel.value = f.id;
     if (sel.dataset.bound) return;
     sel.dataset.bound = '1';
     sel.addEventListener('change', () => applyFont(sel.value, true));

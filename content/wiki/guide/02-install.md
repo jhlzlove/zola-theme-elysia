@@ -62,7 +62,7 @@ default_language = "zh"
 
 主题文件在 `themes/elysia/`，自己的文章和配置放在站点根目录。站点根目录中的 `templates/`、`static/` 和 `content/` 可以覆盖主题对应文件。`theme` 的值必须与 `themes/` 下的目录名一致。
 
-版式由文件位置决定，无需额外标记：`content/blog/` 下为博客文章，`content/wiki/` 子目录下为 Wiki 文章，`content/resume.md` 为简历页，`content/archive/`、`heatmap/`、`search/`、`friends/`、`links/` 为对应功能页。
+版式由文件位置、`_index.md` 模板与导航标记共同决定：`content/blog/` 下为博客文章，`content/resume.md` 为简历页，`content/archive/`、`heatmap/`、`search/`、`friends/`、`links/` 为对应功能页。Wiki 根目录可以是任意内容目录，在指向它的 `[[extra.nav]]` 项上设置 `is_wiki = true` 即可；其直接子目录自动成为项目（本仓库当前为 `content/hahaha/`，对应导航 `/hahaha/`）。
 
 ## 最小内容结构
 
@@ -111,7 +111,7 @@ description = "文章摘要"
 正文从这里开始。
 ```
 
-Wiki 与功能页的 `_index.md` 写法见第 05 章（`wiki/grid.html` / `wiki/doc.html` / `wiki/page.html`、`archive.html`、`heatmap.html`、`search.html`、`friends.html`、`links.html`、`resume.html`）。
+Wiki 与功能页的 `_index.md` 写法见第 05 章（`wiki/grid.html` / `wiki/doc.html` / `wiki/page.html`、`archive.html`、`heatmap.html`、`search.html`、`friends.html`、`links.html`、`resume.html`）；Wiki 根目录与导航项的对应关系见第 03 章。
 
 ## 常见问题
 
@@ -120,6 +120,7 @@ Wiki 与功能页的 `_index.md` 写法见第 05 章（`wiki/grid.html` / `wiki/
 | 找不到 `components.html` | 升级到 Zola 0.23 或更高版本 |
 | 页面样式不正确 | 检查 `base_url`，并确认主题路径与 `theme` 名称一致 |
 | 中文分类或标签异常 | 使用 `[taxonomies]`，并保持配置中的 `slugify.taxonomies = "off"` |
+| Wiki 侧栏没有出现项目切换与文章树 | 确认指向 Wiki 根目录的 `[[extra.nav]]` 项设置了 `is_wiki = true`，且根目录与项目的 `_index.md` 使用了对应 Wiki 模板 |
 | 端口被占用 | 使用 `zola serve --port 19191` |
 | 修改后没有更新 | 重新启动 `zola serve`，或删除 `public/` 后重新构建 |
 

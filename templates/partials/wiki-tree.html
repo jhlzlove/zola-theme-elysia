@@ -1,0 +1,48 @@
+{# ############################################################################
+   # Wiki project tree — rendered in the sidebar scroll area on wiki pages.
+   # Titled subsections become collapsible groups (only the active branch is
+   # open); untitled subsections are flattened into their parent. Page titles
+   # that carry a leading "01 · " style ordinal have it stripped because the
+   # tree prints its own zero-padded counter via CSS.
+   # Context: wiki_project_path, wiki_current_permalink, cur_lang (base.html).
+   ############################################################################ #}
+{% component wiki_tree_items(path, lang = "zh", current = "") %}
+{% set s = get_section(path=path, lang=lang) %}
+{% for p in s.pages %}
+  {% set display_title = p.title | regex_replace(pattern="^[[:space:]]*[0-9]+[[:space:]]*[·.、:：\\-–—][[:space:]]*", rep="") %}
+  <li class="wiki-tree__item">
+    <a class="wiki-tree__link{% if p.permalink == current %} is-active{% endif %}" href="{{ p.permalink }}"{% if p.permalink == current %} aria-current="page"{% endif %}>
+      <span class="wiki-tree__title">{{ display_title }}</span>
+    </a>
+  </li>
+{% endfor %}
+{% for sub in s.subsections %}
+  {% set g = get_section(path=sub, lang=lang) %}
+  {% if g.title %}
+    {% set gid = "wt-" ~ (g.relative_path | replace(from="/", to="-") | replace(from=".", to="-") | replace(from=" ", to="-")) %}
+    {% set is_current_group = g.permalink == current %}
+    {% set in_group = current == g.permalink or current is starting_with(pat=g.permalink) %}
+    <li class="wiki-tree__group">
+      <div class="wiki-tree__group-head">
+        <a class="wiki-tree__group-link{% if is_current_group %} is-active{% elif in_group %} is-current{% endif %}" href="{{ g.permalink }}"{% if is_current_group %} aria-current="page"{% endif %}>{{ g.title }}</a>
+        <button class="wiki-tree__group-toggle" type="button" aria-expanded="{% if in_group %}true{% else %}false{% endif %}" aria-controls="{{ gid }}" aria-label="{{ g.title }}">
+          <span class="wiki-tree__caret" aria-hidden="true">{{ <icon name="chevron-down" width="13" height="13"/> }}</span>
+        </button>
+      </div>
+      <ul class="wiki-tree__list wiki-tree__list--nested" id="{{ gid }}"{% if not in_group %} hidden{% endif %}>
+        {{ <wiki_tree_items path={sub} lang={lang} current={current} /> }}
+      </ul>
+    </li>
+  {% else %}
+    {{ <wiki_tree_items path={sub} lang={lang} current={current} /> }}
+  {% endif %}
+{% endfor %}
+{% endcomponent wiki_tree_items %}
+
+{% if wiki_project_section %}
+<nav class="wiki-tree" aria-label="{{ wiki_project_section.title }}">
+  <ul class="wiki-tree__list">
+    {{ <wiki_tree_items path={wiki_project_path} lang={cur_lang} current={wiki_current_permalink} /> }}
+  </ul>
+</nav>
+{% endif %}

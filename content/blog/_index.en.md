@@ -7,5 +7,3 @@
 # page_template = "page.html"
 transparent = true
 +++
-
-Blog index — also serves as Wiki entry. Switch style via `extra.style` in front matter.

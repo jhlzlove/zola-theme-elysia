@@ -1,0 +1,37 @@
+{# ############################################################################
+   # Wiki project switcher — pinned in the sidebar top on wiki project pages.
+   # The back link returns to the wiki hub; the project title and arrow both
+   # open the dropdown listing all projects plus the wiki hub entry.
+   # Context: wiki_root_section, wiki_project_section, cur_lang (base.html).
+   ############################################################################ #}
+{% if wiki_root_section and wiki_project_section %}
+{% set root_sec = wiki_root_section %}
+<div class="wiki-switcher js-dropdown">
+  <div class="wiki-switcher__bar">
+    <a class="wiki-switcher__back" href="{{ root_sec.permalink }}" aria-label="{{ trans(key="wiki_all", lang=cur_lang) }}" title="{{ trans(key="wiki_all", lang=cur_lang) }}">
+      {{ <icon name="chevron-down" width="16" height="16"/> }}
+    </a>
+    <button class="wiki-switcher__title js-dropdown-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="wikiProjectPanel">{{ wiki_project_section.title }}</button>
+    <button class="wiki-switcher__toggle js-dropdown-toggle" type="button" aria-label="{{ wiki_project_section.title }}" aria-haspopup="true" aria-expanded="false" aria-controls="wikiProjectPanel">
+      {{ <icon name="chevrons-up-down" width="16" height="16"/> }}
+    </button>
+  </div>
+  <div class="wiki-switcher__panel js-dropdown-panel" id="wikiProjectPanel" hidden>
+    <ul class="wiki-switcher__list">
+      {% for sub in root_sec.subsections %}
+        {% set p = get_section(path=sub, lang=cur_lang, allow_missing=true) %}
+        {% if p and p.title %}
+        <li>
+          <a class="wiki-switcher__item{% if p.relative_path == wiki_project_section.relative_path %} is-active{% endif %}" href="{{ p.permalink }}"{% if p.relative_path == wiki_project_section.relative_path %} aria-current="true"{% endif %}>{{ p.title }}</a>
+        </li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+    <div class="wiki-switcher__divider" aria-hidden="true"></div>
+    <a class="wiki-switcher__item wiki-switcher__item--sub" href="{{ root_sec.permalink }}">
+      <span class="wiki-switcher__mini-back" aria-hidden="true">{{ <icon name="chevron-down" width="14" height="14"/> }}</span>
+      <span>{{ trans(key="wiki_all", lang=cur_lang) }}</span>
+    </a>
+  </div>
+</div>
+{% endif %}

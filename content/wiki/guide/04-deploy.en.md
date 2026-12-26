@@ -47,7 +47,7 @@ jobs:
       - name: Build Pagefind index
         run: |
           wget -O pagefind.tar.gz \
-            https://github.com/Pagefind/pagefind/releases/download/v1.5.2/pagefind_extended-v1.5.2-x86_64-unknown-linux-musl.tar.gz
+            https://github.com/Pagefind/pagefind/releases/download/v1.6.0/pagefind_extended-v1.6.0-x86_64-unknown-linux-musl.tar.gz
           tar -xzf pagefind.tar.gz
           ./pagefind_extended --site public
 
@@ -156,7 +156,7 @@ The general settings are:
 
 - The index step is included because the default `provider = "pagefind"`; with `provider = "none"` the build command is just `zola build`.
 - With encryption enabled, keep the "encrypt first, then index" order.
-- If the platform does not provide Zola, specify `ZOLA_VERSION=0.23.4` or use a compatible Zola build image.
+- If the platform does not provide Zola, specify `ZOLA_VERSION=0.23.6` or use a compatible Zola build image.
 
 ## Custom domains
 

@@ -1,0 +1,44 @@
+{# ############################################################################
+   # Wiki breadcrumbs — wiki hub › project › groups › current page/section.
+   # Derived from the content relative_path so it works at any nesting depth.
+   # Context: wiki_* globals, page/section, cur_lang (base.html).
+   ############################################################################ #}
+{% if wiki_on and wiki_root_section %}
+<nav class="breadcrumbs" aria-label="{{ trans(key="breadcrumb_label", lang=cur_lang) }}" data-pagefind-ignore>
+  <ol class="breadcrumbs__list">
+    <li class="breadcrumbs__item">
+      <a class="breadcrumbs__link" href="{{ wiki_root_section.permalink }}">{{ wiki_root_section.title | default(value=wiki_root_label) }}</a>
+    </li>
+    {% set _bc_rel = "" %}
+    {% if page is defined and page.relative_path is defined %}{% set _bc_rel = page.relative_path %}
+    {% elif section is defined and section.relative_path is defined %}{% set _bc_rel = section.relative_path %}
+    {% endif %}
+    {% set _bc_prefix = wiki_root_rel ~ "/" %}
+    {% if _bc_rel is starting_with(pat=_bc_prefix) %}
+      {% set _bc_tail = _bc_rel | replace(from=_bc_prefix, to="") %}
+      {% set _bc_parts = _bc_tail | split(pat="/") %}
+      {% set_global _bc_acc = wiki_root_rel %}
+      {% for _bc_dir in _bc_parts %}
+        {% if not loop.last %}
+          {% set_global _bc_acc = _bc_acc ~ "/" ~ _bc_dir %}
+          {% set _bc_sec_path = _bc_acc ~ "/_index.md" %}
+          {% set _bc_sec = get_section(path=_bc_sec_path, lang=cur_lang, allow_missing=true) %}
+          {% if _bc_sec and _bc_sec.title %}
+            {% set _bc_is_current = section is defined and wiki_rel == _bc_sec_path %}
+            <li class="breadcrumbs__item">
+              {% if _bc_is_current %}
+              <span class="breadcrumbs__current" aria-current="page">{{ _bc_sec.title }}</span>
+              {% else %}
+              <a class="breadcrumbs__link" href="{{ _bc_sec.permalink }}">{{ _bc_sec.title }}</a>
+              {% endif %}
+            </li>
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+    {% if page is defined %}
+    <li class="breadcrumbs__item"><span class="breadcrumbs__current" aria-current="page">{{ page.title }}</span></li>
+    {% endif %}
+  </ol>
+</nav>
+{% endif %}

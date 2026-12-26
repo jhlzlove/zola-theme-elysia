@@ -547,7 +547,7 @@ developer:
 - `feed`: optional subscription URL; nothing is fetched at build time — the latest 3 posts are fetched by `friends.js` when a visitor opens the page and shown on the right side of the card.
   Missing, empty, or non-string values show a "no feed configured" note and sort later; an unreachable feed (or one disallowing cross-origin access) shows an "unavailable" note without breaking the build.
 - Article titles that are too long are truncated with an ellipsis; hover an item to see the full title.
-- The card no longer shows the raw site URL; top-level keys are groups, use `group` to render one group only.
+- Cards show the title, description, and icon without the raw site URL; top-level keys are groups, use `group` to render one group only.
 
 Component parameters:
 
@@ -853,18 +853,18 @@ some text
 
 ## Wiki sections
 
-The Wiki root (`/wiki/` project hub) and subdirectories (reading units) use different templates — do not mix them:
+The Wiki root and its projects are determined by the content directories and a navigation marker: set `is_wiki = true` on the `[[extra.nav]]` item pointing at the Wiki root, and its direct subdirectories automatically become projects. The root path can be anything; the example below uses `content/docs/` (nav `/docs/`):
 
 ```text
-content/wiki/
+content/docs/
 ├── _index.md          # Wiki home: template = "wiki/grid.html", page_template = "wiki/page.html"
 └── my-guide/
-    ├── _index.md      # reading unit home: template = "wiki/doc.html", page_template = "wiki/page.html"
+    ├── _index.md      # project home: template = "wiki/doc.html", page_template = "wiki/page.html"
     ├── 01-start.md
     └── 02-config.md
 ```
 
-`content/wiki/_index.md`:
+`content/docs/_index.md`:
 
 ```toml
 +++
@@ -877,7 +877,7 @@ transparent = false
 +++
 ```
 
-`content/wiki/my-guide/_index.md`:
+`content/docs/my-guide/_index.md`:
 
 ```toml
 +++
@@ -890,15 +890,19 @@ page_template = "wiki/page.html"
 +++
 ```
 
-- A reading unit's `_index.md` uses `wiki/doc.html`; its pages automatically use `wiki/page.html`. Wiki pages share the normal site sidebar, which adds the current project's article tree below the site navigation. The tree is derived from the content directory structure (the project root is the first-level directory under the top-level section), so it does not hard-code `content/wiki` and shows no post counts. The Wiki root uses `wiki/grid.html` for the project card grid, which shows only titles and summaries.
+- The root `_index.md` uses `wiki/grid.html`, rendering a two-column card grid of its direct subdirectories (projects) and direct pages; cards show the title and a summary (up to 80 characters). Project cards prefer the section `description` and otherwise truncate the body; direct page cards prefer the page summary or `description`, and encrypted pages show no summary.
+- A project's `_index.md` uses `wiki/doc.html`, and its pages automatically use `wiki/page.html`. On a project homepage and its descendants, the sidebar switches to the dedicated Wiki navigation: a back-to-root button and project switcher at the top (clicking the project title or the arrow opens a dropdown listing every project plus "All knowledge"), followed by the project tree generated from the content directory. The Wiki root itself keeps the regular site sidebar.
+- In the project tree, titled subsections render as collapsible groups (only the active branch is expanded), untitled intermediate directories are flattened into their parent; item numbers are generated in order by CSS, leading handwritten ordinals such as `01 · ` are stripped from page titles, and the tree shows no post counts.
+- A breadcrumb trail appears above the title on project homepages and Wiki article pages (Wiki root › project › group › current page or section), derived from the content path.
+- The right-side table of contents works on Wiki pages: article pages show it by default and can opt out per page with `extra.toc = false`; project homepages (`wiki/doc.html`) show it by default and can opt out with `[extra] toc = false`; the global `[extra.features].toc` switch controls the whole site.
 - Chapter pages order by `weight` (`sort_by = "weight"`); blog posts order by `date`.
-- Layout comes from file location plus the `template` / `page_template` above. Do not set `extra.style`.
-- Directory depth affects page URLs, the project cards on `wiki/grid.html`, and the sidebar article tree; untitled intermediate directories are flattened into their parent, while titled directories render as collapsible groups.
+- The layout is determined by file location, the `_index.md` `template` / `page_template`, and the nav item's `is_wiki = true`. Do not set `extra.style`.
 - **Never set `transparent = true` on Wiki sections**: it copies subdirectory pages into the ancestor's `.pages`, duplicating cards or list entries.
+- Wiki component class names are stable: `.wiki-grid` / `.wiki-card` (card grid), `.wiki-switcher` (project switcher), `.wiki-tree` (project tree), and `.breadcrumbs` (breadcrumbs); override them in `static/css/custom.css`.
 
 > [!NOTE]
 > A Wiki project homepage (`_index.md`) is a Section, so it has no `page.summary` and `<!-- more -->` does not work there.
-> To show a proper summary in the Wiki list, set `description` in the front matter; otherwise the template falls back to truncating the full body text.
+> To show a proper summary in the Wiki list, set `description` in the front matter; otherwise the template falls back to truncating the full body text (up to 80 characters).
 
 ## Custom CSS
 

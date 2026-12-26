@@ -370,6 +370,24 @@ export function initFloatingToc() {
   sync();
 }
 
+function scrollTocLinkIntoView(link) {
+  if (!link || link.offsetParent === null) return;
+  const scroller = link.closest('.toc-aside, .toc-float-panel');
+  if (!scroller) return;
+  const sr = scroller.getBoundingClientRect();
+  const lr = link.getBoundingClientRect();
+  const pad = 12;
+  let delta = 0;
+  if (lr.top < sr.top + pad) delta = lr.top - sr.top - pad;
+  else if (lr.bottom > sr.bottom - pad) delta = lr.bottom - sr.bottom + pad;
+  if (!delta) return;
+  const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+  const top = Math.min(Math.max(0, scroller.scrollTop + delta), max);
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  if (typeof scroller.scrollTo === 'function') scroller.scrollTo({ top, behavior });
+  else scroller.scrollTop = top;
+}
+
 export function initTOC() {
   const toc = document.getElementById('toc');
   const nav = document.querySelector('#tocFloatNav');
@@ -392,19 +410,33 @@ export function initTOC() {
     map.get(did).push(a);
   });
 
+  const setActive = id => {
+    const links = map.get(id);
+    if (!links || !links.length) return;
+    if (links.every(l => l.classList.contains('is-active'))) return;
+    allLinks.forEach(l => {
+      l.classList.remove('is-active', 'is-parent');
+      l.removeAttribute('aria-current');
+    });
+    links.forEach(l => {
+      l.classList.add('is-active');
+      l.setAttribute('aria-current', 'location');
+      let ol = l.closest('ol');
+      while (ol) {
+        const parentLi = ol.parentElement && ol.parentElement.closest('li');
+        if (!parentLi) break;
+        const parentLink = parentLi.querySelector(':scope > a');
+        if (parentLink) parentLink.classList.add('is-parent');
+        ol = parentLi.parentElement && parentLi.parentElement.closest('ol');
+      }
+      scrollTocLinkIntoView(l);
+    });
+  };
+
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
-      const links = map.get(entry.target.id);
-      if (!links) return;
-      allLinks.forEach(l => {
-        l.classList.remove('is-active');
-        l.removeAttribute('aria-current');
-      });
-      links.forEach(l => {
-        l.classList.add('is-active');
-        l.setAttribute('aria-current', 'location');
-      });
+      setActive(entry.target.id);
     });
   }, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });
 

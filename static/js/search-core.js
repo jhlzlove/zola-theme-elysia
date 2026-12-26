@@ -1,7 +1,8 @@
 /* Elysia search core — the provider-agnostic half of the search UI.
  *
- * Both providers (Pagefind local index, Algolia) render the same two UIs:
- *   1. the sidebar dropdown,  2. the header overlay opened by "/" or Ctrl/Cmd+K.
+ * Both providers (Pagefind local index, Algolia) share the same UI:
+ *   the global search overlay opened from the header/sidebar search buttons,
+ *   "/" or Ctrl/Cmd+K.
  * That interaction code used to be copy-pasted into search.js and
  * pagefind-search.js (12 functions existed twice). It lives here once.
  *
@@ -21,7 +22,7 @@ export function escapeHtml(s) {
   return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/* UI strings are rendered into window.ELYSIA_I18N by partials/site-scripts.html. */
+/* UI strings are rendered into window.ELYSIA_I18N by partials/scripts.html. */
 export function i18n(key, fallback) {
   const dict = window.ELYSIA_I18N || {};
   return typeof dict[key] === 'string' && dict[key] ? dict[key] : fallback;
@@ -71,16 +72,34 @@ export function bindOverlay(opts) {
   if (!overlay || !input || !results) return;
   let activeIndex = -1;
   let lastFocus = null;
+  let pointerMode = false;
+
+  /* Only return focus visibly after keyboard interaction. Restoring it after a
+     pointer-driven close made the trigger keep its focus ring once the overlay
+     was dismissed. */
+  document.addEventListener('pointerdown', function () { pointerMode = true; }, true);
+  document.addEventListener('keydown', function () { pointerMode = false; }, true);
 
   function closeOverlay() {
     if (overlay.hidden) return;
     overlay.hidden = true;
     document.body.classList.remove('is-search-open');
     input.setAttribute('aria-expanded', 'false');
-    const target = lastFocus;
+    const target = pointerMode ? null : lastFocus;
     lastFocus = null;
     if (target && typeof target.focus === 'function') {
-      try { target.focus(); } catch (_) {}
+      /* Return focus for keyboard users without flashing the trigger's focus
+         ring after the overlay closes. The next real keyboard focus still gets
+         its normal ring once the trigger loses and regains focus. */
+      target.classList.add('is-focus-return');
+      const clearReturn = function () {
+        target.removeEventListener('blur', clearReturn);
+        target.classList.remove('is-focus-return');
+      };
+      target.addEventListener('blur', clearReturn);
+      try { target.focus({ preventScroll: true }); } catch (err) {
+        try { target.focus(); } catch (err2) { target.classList.remove('is-focus-return'); }
+      }
     }
   }
 

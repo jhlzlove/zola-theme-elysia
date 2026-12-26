@@ -26,7 +26,7 @@ export function initNavGroups() {
 }
 
 export function initSectionTree() {
-  document.querySelectorAll('.section-tree__group-toggle').forEach(btn => {
+  document.querySelectorAll('.wiki-tree__group-toggle').forEach(btn => {
     if (btn.dataset.bound) return;
     btn.dataset.bound = '1';
     const id = btn.getAttribute('aria-controls');
@@ -37,6 +37,15 @@ export function initSectionTree() {
       btn.setAttribute('aria-expanded', String(!open));
       list.hidden = open;
     });
+  });
+  document.querySelectorAll('.wiki-tree__link.is-active').forEach(link => {
+    const sc = link.closest('.sidebar__scroll');
+    if (!sc) return;
+    const lr = link.getBoundingClientRect();
+    const sr = sc.getBoundingClientRect();
+    if (lr.top < sr.top || lr.bottom > sr.bottom) {
+      sc.scrollTop += lr.top - sr.top - (sc.clientHeight - lr.height) / 2;
+    }
   });
 }
 

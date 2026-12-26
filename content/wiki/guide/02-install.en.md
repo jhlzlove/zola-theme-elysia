@@ -62,7 +62,7 @@ default_language = "en"
 
 Theme files live in `themes/elysia/`; your content and configuration live in the site root. Root-level `templates/`, `static/`, and `content/` files can override the corresponding theme files. The `theme` value must match the directory name under `themes/`.
 
-Layout is decided by file location, no extra flag needed: posts under `content/blog/` render as blog posts, pages under `content/wiki/` subdirectories render as Wiki pages, `content/resume.md` renders as the resume page, and `content/archive/`, `heatmap/`, `search/`, `friends/`, `links/` map to their feature templates.
+Layout is determined by file location, `_index.md` templates, and the navigation marker: posts under `content/blog/` render as blog posts, `content/resume.md` renders as the resume page, and `content/archive/`, `heatmap/`, `search/`, `friends/`, `links/` map to their feature templates. A Wiki root can be any content directory — mark the matching `[[extra.nav]]` item with `is_wiki = true`; its direct subdirectories automatically become projects (this repository uses `content/hahaha/` with the `/hahaha/` nav item).
 
 ## Minimal content layout
 
@@ -111,7 +111,7 @@ description = "A short summary"
 The post starts here.
 ```
 
-See chapter 05 for Wiki and feature `_index.md` files (`wiki/grid.html` / `wiki/doc.html` / `wiki/page.html`, `archive.html`, `heatmap.html`, `search.html`, `friends.html`, `links.html`, `resume.html`).
+See chapter 05 for Wiki and feature `_index.md` files (`wiki/grid.html` / `wiki/doc.html` / `wiki/page.html`, `archive.html`, `heatmap.html`, `search.html`, `friends.html`, `links.html`, `resume.html`); see chapter 03 for linking a Wiki root to its navigation item.
 
 ## Common issues
 
@@ -120,6 +120,7 @@ See chapter 05 for Wiki and feature `_index.md` files (`wiki/grid.html` / `wiki/
 | `components.html` is not found | Upgrade to Zola 0.23 or newer |
 | Styles are missing | Check `base_url`, the theme path, and the `theme` name |
 | Chinese taxonomies behave incorrectly | Use `[taxonomies]` and keep `slugify.taxonomies = "off"` for the Chinese site |
+| The Wiki sidebar has no project switcher or tree | Make sure the `[[extra.nav]]` item pointing to the Wiki root has `is_wiki = true`, and the root and project `_index.md` files use the Wiki templates |
 | The port is already in use | Run `zola serve --port 19191` |
 | Changes do not appear | Restart `zola serve`, or remove `public/` and build again |
 

@@ -1,4 +1,4 @@
-/* site-decrypt.js — SSG-agnostic decryption companion for site-encrypt.
+/* decrypt.js — SSG-agnostic decryption companion for site-encrypt.
  * No dependencies, no framework hooks. Works with any static site generator.
  *
  * Discovery contract (attribute names are fixed across SSGs):
