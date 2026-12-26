@@ -257,6 +257,24 @@
       {% include "partials/sidebar-footer.html" %}
     </div>
   </aside>
+  {% if wiki_project_on %}
+  <script>
+  (function(){
+    var key = 'elysia-wiki-tree-anchor';
+    try {
+      var raw = sessionStorage.getItem(key);
+      if (!raw) return;
+      sessionStorage.removeItem(key);
+      var anchor = JSON.parse(raw);
+      if (!anchor || anchor.path !== location.pathname + location.search) return;
+      var scroller = document.querySelector('.sidebar__scroll');
+      var active = document.querySelector('.wiki-tree__group-link.is-active');
+      if (!scroller || !active) return;
+      scroller.scrollTop += active.getBoundingClientRect().top - anchor.top;
+    } catch (_) {}
+  })();
+  </script>
+  {% endif %}
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 
   <main class="main" id="main">

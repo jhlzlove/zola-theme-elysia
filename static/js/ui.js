@@ -25,7 +25,23 @@ export function initNavGroups() {
   });
 }
 
+const WIKI_TREE_ANCHOR_KEY = 'elysia-wiki-tree-anchor';
+
 export function initSectionTree() {
+  document.querySelectorAll('.wiki-tree__group-link').forEach(link => {
+    if (link.dataset.anchorBound) return;
+    link.dataset.anchorBound = '1';
+    link.addEventListener('click', e => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      try {
+        const url = new URL(link.href, location.href);
+        sessionStorage.setItem(WIKI_TREE_ANCHOR_KEY, JSON.stringify({
+          path: url.pathname + url.search,
+          top: link.getBoundingClientRect().top,
+        }));
+      } catch (_) {}
+    });
+  });
   document.querySelectorAll('.wiki-tree__group-toggle').forEach(btn => {
     if (btn.dataset.bound) return;
     btn.dataset.bound = '1';
